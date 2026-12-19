@@ -72,7 +72,7 @@ function duration(name) {
 const zip = "artifacts/rove-translate-" + take("package.json").version + ".zip"
 const packed = readFileSync(zip)
 const reuse = local("reuse-initial")
-const speech = local("live-speech-stable")
+const speech = local("live-speech-release")
 const video = take(".local/real-media.json")
 const normal = take(".local/live/results.json")
 const metrics = {

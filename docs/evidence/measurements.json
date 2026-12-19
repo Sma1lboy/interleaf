@@ -185,26 +185,26 @@
   "realEndpoints": {
     "sample": {
       "browser": "159.0.8154.108",
-      "date": "2026-12-19T10:35:23.721Z",
+      "date": "2026-12-19T11:37:38.018Z",
       "configuredModel": "auto/gpt-6-luna",
-      "pageMS": 3323,
+      "pageMS": 3844,
       "pageBlocks": 6,
-      "inputMS": 1290,
-      "pdfMS": 2825,
+      "inputMS": 1294,
+      "pdfMS": 4826,
       "pdfBlocks": 10,
-      "nativeMS": 2912
+      "nativeMS": 1898
     },
     "noCC": {
       "browser": "159.0.8154.108",
       "clipSeconds": 26.008,
       "timeFromPlayMS": [
-        5728,
-        10528,
-        14681,
-        20660,
-        26115
+        6286,
+        10664,
+        15096,
+        20840,
+        26945
       ],
-      "firstTranscriptMS": 4558,
+      "firstTranscriptMS": 4596,
       "cleanStop": true
     },
     "youTube": {
