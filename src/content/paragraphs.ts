@@ -1,0 +1,255 @@
+import { temporarily } from "./inline"
+import { isTarget, readable } from "../core/language"
+import type { Preferences } from "../core/model"
+
+export const own = "data-rove-translate"
+const blockedTags = new Set(
+  "SCRIPT STYLE TEMPLATE NOSCRIPT PRE KBD SAMP TEXTAREA INPUT SELECT OPTION BUTTON SVG MATH CANVAS VIDEO AUDIO PICTURE OBJECT EMBED IFRAME DATALIST METER PROGRESS".split(
+    " ",
+  ),
+)
+const inlines = new Set(
+  "A ABBR B BDI BDO CITE CODE DATA DEL EM FONT I INS LABEL MARK Q RP RT RUBY S SMALL SPAN STRONG SUB SUP TIME U VAR WBR".split(
+    " ",
+  ),
+)
+const format = new Set("A B EM I STRONG S DEL INS SUB SUP MARK U".split(" "))
+const skip = [
+  "[hidden]",
+  "[inert]",
+  '[aria-hidden="true"]',
+  '[translate="no"]',
+  ".notranslate",
+  '[role="textbox"]',
+  '[role="combobox"]',
+  '[role="searchbox"]',
+  '[role="button"]',
+  "[data-slate-editor]",
+  ".ProseMirror",
+  ".monaco-editor",
+  ".cm-editor",
+  ".CodeMirror",
+  "[data-gramm]",
+  "[data-1p-ignore]",
+  ".katex",
+  ".MathJax",
+  "mjx-container",
+  ".sr-only",
+  ".visually-hidden",
+  "[data-rove-translate]",
+  ".ytp-caption-window-container",
+  ".ytp-caption-segment",
+  ".ytp-chrome-bottom",
+  ".vjs-text-track-display",
+  ".bpx-player-subtitle-wrap",
+  ".bpx-player-subtitle-panel",
+  ".player-timedtext",
+  ".plyr__captions",
+  ".jw-captions",
+  ".shaka-text-container",
+].join(",")
+export function blocked(el: Element) {
+  return (
+    !(el instanceof HTMLElement) || blockedTags.has(el.tagName) || el.isContentEditable || el.matches(skip)
+  )
+}
+export function insideIgnored(node: Node) {
+  let el = node instanceof Element ? node : node.parentElement
+  while (el) {
+    if (blocked(el) || el.tagName === "CODE") return true
+    el = el.parentElement
+  }
+  return false
+}
+export function ownerOf(node: Node): HTMLElement | null {
+  let el = node instanceof HTMLElement ? node : node.parentElement
+  while (el && inlines.has(el.tagName) && el.parentElement && el.parentElement !== document.body) {
+    const parent = el.parentElement
+    if (
+      parent.children.length > 1 &&
+      (el.tagName === "A" || el.tagName === "LABEL") &&
+      ["NAV", "HEADER", "FOOTER", "MENU", "UL"].includes(parent.tagName)
+    )
+      break
+    el = parent
+  }
+  return el
+}
+export function* candidates(root: Node, onShadow: (s: ShadowRoot) => void) {
+  if (insideIgnored(root)) return
+  function visitShadow(e: HTMLElement) {
+    if (e.shadowRoot) onShadow(e.shadowRoot)
+  }
+  if (root instanceof HTMLElement) visitShadow(root)
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+    acceptNode(item) {
+      if (item.nodeType === Node.TEXT_NODE) return NodeFilter.FILTER_ACCEPT
+      if (!(item instanceof HTMLElement) || blocked(item) || item.tagName === "CODE")
+        return NodeFilter.FILTER_REJECT
+      return NodeFilter.FILTER_ACCEPT
+    },
+  })
+  for (let node: Node | null = root; node; node = walker.nextNode()) {
+    if (node instanceof HTMLElement) {
+      visitShadow(node)
+      yield null
+      continue
+    }
+    if (node.nodeType === Node.TEXT_NODE && node.textContent?.trim()) yield ownerOf(node)
+    else yield null
+  }
+}
+type Token = { tag: string; link?: string; text?: string }
+export interface Paragraph {
+  owner: HTMLElement
+  nodes: Node[]
+  text: string
+  tokens: Token[]
+}
+function textFor(node: Node, tokens: Token[], depth = 0): string {
+  if (node.nodeType === Node.TEXT_NODE) return node.textContent || ""
+  if (!(node instanceof HTMLElement) || depth > 24 || blocked(node)) return ""
+  if (node.tagName === "BR") return "\n"
+  if (node.tagName === "CODE") {
+    const id = tokens.push({ tag: "code", text: node.textContent || "" })
+    return "⟦" + id + "⟧"
+  }
+  if (
+    !node.checkVisibility({ visibilityProperty: true, opacityProperty: true }) &&
+    getComputedStyle(node).display !== "contents"
+  )
+    return ""
+  const isTag = format.has(node.tagName)
+  let id = 0
+  if (isTag) {
+    let link: string | undefined
+    if (node instanceof HTMLAnchorElement && /^(https?|mailto):$/.test(node.protocol)) link = node.href
+    id = tokens.push({ tag: node.tagName.toLowerCase(), link })
+  }
+  let value = ""
+  for (const n of node.childNodes) value += textFor(n, tokens, depth + 1)
+  return id && value ? "⟦" + id + "⟧" + value + "⟦/" + id + "⟧" : value
+}
+function groupable(n: Node): boolean {
+  if (n.nodeType === Node.TEXT_NODE || n.nodeType === Node.COMMENT_NODE) return true
+  if (!(n instanceof HTMLElement) || !inlines.has(n.tagName) || blocked(n)) return false
+  // A card link can wrap several complete paragraphs.
+  if (
+    n.childElementCount &&
+    n.querySelector("p,div,h1,h2,h3,h4,h5,h6,ul,ol,article,section,button,input,textarea,[contenteditable]")
+  )
+    return false
+  return true
+}
+export function paragraphs(owner: HTMLElement, prefs: Preferences) {
+  const groups: Paragraph[] = []
+  if (
+    !owner.isConnected ||
+    insideIgnored(owner) ||
+    !owner.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+  )
+    return groups
+  let nodes: Node[] = []
+  function finish() {
+    if (!nodes.length) return
+    const tokens: Token[] = []
+    const text = nodes
+      .map((n) => textFor(n, tokens))
+      .join("")
+      .replace(/[\s\u200B]+/gu, " ")
+      .trim()
+    const plain = text.replace(/⟦\/?\d+⟧/g, "").trim()
+    if (plain.length > 0 && text.length <= 32000 && readable(plain) && !isTarget(plain, prefs))
+      groups.push({ nodes, text, tokens, owner })
+    nodes = []
+  }
+  for (const child of owner.childNodes) {
+    if (groupable(child)) nodes.push(child)
+    else finish()
+  }
+  finish()
+  return groups
+}
+function appendTranslated(wrapper: HTMLElement, result: string, tokens: Token[]) {
+  if (!tokens.length) {
+    wrapper.textContent = result
+    return
+  }
+  let at = 0,
+    parent = wrapper
+  const stack: { id: number; node: HTMLElement }[] = []
+  const seen = new Set<number>()
+  for (const match of result.matchAll(/⟦(\/?)(\d+)⟧/g)) {
+    if (match.index! > at) parent.append(result.slice(at, match.index))
+    at = match.index! + match[0].length
+    const index = Number(match[2])
+    const token = tokens[index - 1]
+    if (!token) continue
+    if (match[1]) {
+      if (stack.at(-1)?.id === index) parent = stack.pop()!.node
+    } else if (!seen.has(index)) {
+      seen.add(index)
+      const el = document.createElement(token.tag === "a" && !token.link ? "span" : token.tag)
+      if (token.link && el instanceof HTMLAnchorElement) el.href = token.link
+      parent.append(el)
+      if (token.text !== undefined) el.textContent = token.text
+      else {
+        stack.push({ id: index, node: parent })
+        parent = el
+      }
+    }
+  }
+  parent.append(result.slice(at))
+}
+export class Rendered {
+  private hidden = new Map<Node, () => void>()
+  readonly output: HTMLElement
+  constructor(
+    readonly paragraph: Paragraph,
+    translated: string,
+    prefs: Preferences,
+  ) {
+    const box = document.createElement("span")
+    box.setAttribute(own, "line")
+    box.className = "notranslate"
+    box.translate = false
+    box.lang = prefs.to
+    box.dir = "auto"
+    appendTranslated(box, translated, paragraph.tokens)
+    this.output = box
+    const last = paragraph.nodes.at(-1)!
+    last.parentNode?.insertBefore(box, last.nextSibling)
+    this.display(prefs.display)
+  }
+  display(mode: Preferences["display"]) {
+    const only = mode === "translated"
+    const box = this.output
+    box.style.cssText = only
+      ? "display:inline!important;white-space:inherit;font:inherit;color:inherit;overflow-wrap:anywhere"
+      : "display:block!important;min-width:0;margin:.24em 0 .32em;white-space:normal;overflow-wrap:anywhere;font:inherit;font-size:.95em;line-height:1.55;color:inherit;letter-spacing:normal;opacity:.89"
+    if (!only) {
+      this.show()
+      return
+    }
+    for (const n of this.paragraph.nodes) {
+      if (this.hidden.has(n)) continue
+      if (n instanceof Text) {
+        const value = n.data
+        this.hidden.set(n, () => {
+          if (n.data === "") n.data = value
+        })
+        n.data = ""
+      } else if (n instanceof HTMLElement) {
+        this.hidden.set(n, temporarily(n, "display", "none"))
+      }
+    }
+  }
+  private show() {
+    for (const restore of this.hidden.values()) restore()
+    this.hidden.clear()
+  }
+  remove() {
+    this.show()
+    this.output.remove()
+  }
+}

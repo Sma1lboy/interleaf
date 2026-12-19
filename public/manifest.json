@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "minimum_chrome_version": "137",
+  "name": "Rove Translate",
+  "version": "0.1.0",
+  "description": "用自己的 API 阅读双语网页、翻译输入框、左右对照 PDF 和视频字幕。",
+  "icons": {"16":"icons/16.png","32":"icons/32.png","48":"icons/48.png","128":"icons/128.png"},
+  "action": {
+    "default_title": "Rove Translate",
+    "default_popup": "popup.html",
+    "default_icon": {"16":"icons/16.png","24":"icons/24.png","32":"icons/32.png","48":"icons/48.png"}
+  },
+  "options_page": "settings.html",
+  "permissions": ["storage","contextMenus","activeTab","scripting","offscreen","tabCapture"],
+  "host_permissions": ["http://127.0.0.1/*", "http://localhost/*"],
+  "optional_host_permissions": ["https://*/*","http://*/*"],
+  "background": {"service_worker":"worker.js","type":"module"},
+  "content_scripts": [{
+    "matches": ["https://*/*","http://*/*"],
+    "js": ["content.js"],
+    "all_frames": true,
+    "match_about_blank": true,
+    "run_at": "document_start"
+  }],
+  "commands": {
+    "page": {"suggested_key":{"default":"Alt+Shift+A"},"description":"翻译网页或恢复原文"},
+    "captions": {"suggested_key":{"default":"Alt+Shift+C"},"description":"打开或关闭双语字幕"},
+    "selection": {"description":"翻译选中的文字或当前输入框"}
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+  }
+}

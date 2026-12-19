@@ -1,0 +1,161 @@
+export const languages = {
+  "zh-CN": ["简体中文", "Simplified Chinese"],
+  "zh-TW": ["繁體中文", "Traditional Chinese"],
+  en: ["英语", "English"],
+  ja: ["日语", "Japanese"],
+  ko: ["韩语", "Korean"],
+  fr: ["法语", "French"],
+  de: ["德语", "German"],
+  es: ["西班牙语", "Spanish"],
+  it: ["意大利语", "Italian"],
+  pt: ["葡萄牙语", "Portuguese"],
+  ru: ["俄语", "Russian"],
+  ar: ["阿拉伯语", "Arabic"],
+  hi: ["印地语", "Hindi"],
+  th: ["泰语", "Thai"],
+  vi: ["越南语", "Vietnamese"],
+  id: ["印尼语", "Indonesian"],
+  nl: ["荷兰语", "Dutch"],
+  pl: ["波兰语", "Polish"],
+  tr: ["土耳其语", "Turkish"],
+  uk: ["乌克兰语", "Ukrainian"],
+  sv: ["瑞典语", "Swedish"],
+  fa: ["波斯语", "Persian"],
+  he: ["希伯来语", "Hebrew"],
+  ms: ["马来语", "Malay"],
+  el: ["希腊语", "Greek"],
+  cs: ["捷克语", "Czech"],
+  da: ["丹麦语", "Danish"],
+  fi: ["芬兰语", "Finnish"],
+  no: ["挪威语", "Norwegian"],
+  ro: ["罗马尼亚语", "Romanian"],
+  hu: ["匈牙利语", "Hungarian"],
+} as const
+export type Language = keyof typeof languages
+export type Source = Language | "auto"
+export type Theme = "dark" | "light" | "system"
+export type Display = "dual" | "translated"
+export type Locale = "zh" | "en"
+export type Purpose = "page" | "input" | "selection" | "pdf" | "caption" | "text"
+export type Protocol = "chat" | "list" | "deeplx"
+export interface Pair {
+  from: Source
+  to: Language
+}
+export interface Preferences extends Pair {
+  locale: Locale
+  theme: Theme
+  display: Display
+  input: boolean
+  inputTo: Language | "smart"
+  captionSize: "sm" | "md" | "lg"
+}
+export interface Endpoint {
+  url: string
+  model: string
+  key: string
+}
+export interface Service extends Endpoint {
+  protocol: Protocol
+}
+export interface Settings {
+  service: Service | null
+  speech: Endpoint | null
+  prefs: Preferences
+}
+export const localService: Service = {
+  url: "http://127.0.0.1:3425/v1",
+  model: "auto/gpt-6-luna",
+  key: "",
+  protocol: "chat",
+}
+export const defaults: Settings = {
+  service: null,
+  speech: null,
+  prefs: {
+    from: "auto",
+    to: "zh-CN",
+    locale: "zh",
+    theme: "dark",
+    display: "dual",
+    input: true,
+    inputTo: "smart",
+    captionSize: "md",
+  },
+}
+export type PublicSettings = { ready: boolean; speechReady: boolean; prefs: Preferences }
+export function safeSettings(s: Settings): PublicSettings {
+  return { ready: !!s.service, speechReady: !!s.speech, prefs: s.prefs }
+}
+export function isLanguage(s: unknown): s is Language {
+  return typeof s === "string" && Object.hasOwn(languages, s)
+}
+export function validPair(s: unknown): s is Pair {
+  const p = s as Partial<Pair>
+  return !!p && (p.from === "auto" || isLanguage(p.from)) && isLanguage(p.to) && p.from !== p.to
+}
+export function validPrefs(p: Preferences) {
+  return (
+    validPair(p) &&
+    ["system", "light", "dark"].includes(p.theme) &&
+    ["dual", "translated"].includes(p.display) &&
+    ["en", "zh"].includes(p.locale) &&
+    typeof p.input === "boolean" &&
+    (isLanguage(p.inputTo) || p.inputTo === "smart") &&
+    ["sm", "md", "lg"].includes(p.captionSize)
+  )
+}
+export function label(lang: Source, locale: Locale) {
+  return lang === "auto"
+    ? locale === "zh"
+      ? "自动检测"
+      : "Detect"
+    : languages[lang][locale === "zh" ? 0 : 1]
+}
+export function themeName(theme: Theme) {
+  return theme === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : theme
+}
+export function localize(locale: Locale) {
+  return (zh: string, en: string) => (locale === "zh" ? zh : en)
+}
+export interface Status {
+  page: boolean
+  done: number
+  pending: number
+  failed: number
+  error?: string
+  video: boolean
+  captions: boolean
+  source: "none" | "track" | "dom" | "file" | "audio"
+  ccError?: string
+  mediaName?: string
+  audio: boolean
+  frameId?: number
+  origin?: string
+}
+export const blankStatus: Status = {
+  page: false,
+  done: 0,
+  pending: 0,
+  failed: 0,
+  video: false,
+  captions: false,
+  source: "none",
+  audio: false,
+}
+export interface Line {
+  start: number
+  end: number
+  text: string
+}
+export type Action =
+  | { op: "status" }
+  | { op: "page"; on?: boolean }
+  | { op: "retry" }
+  | { op: "selection"; value?: string }
+  | { op: "captions"; on?: boolean; lines?: Line[]; file?: string }
+  | { op: "audio"; on: boolean }
+  | { op: "prefs"; settings: PublicSettings; reset?: boolean }
+  | { op: "spoken"; text: string; translated: string }
+  | { op: "problem"; error: string }
+  | { op: "open-pdf"; url?: string }

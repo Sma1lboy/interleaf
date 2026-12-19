@@ -1,0 +1,42 @@
+{
+  "name": "rove-translate",
+  "version": "0.1.0",
+  "description": "A quiet bilingual reader and caption translator for your own API.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "tsc --noEmit",
+    "test": "node --import tsx --test tests/unit/*.test.ts",
+    "e2e": "npm run build && playwright test",
+    "verify": "npm run check && npm test && npm run e2e",
+    "package": "npm run build && node scripts/package.mjs",
+    "speech": "node scripts/speech.mjs",
+    "speech:setup": "sh scripts/setup-speech.sh",
+    "bench": "node --import tsx scripts/bench.ts",
+    "live": "node --import tsx scripts/live-check.ts",
+    "soak": "node --import tsx scripts/endurance.ts",
+    "format": "prettier --write src tests scripts docs tsconfig.json playwright.config.ts",
+    "format:check": "prettier --check src tests scripts docs tsconfig.json playwright.config.ts"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@fontsource-variable/jetbrains-mono": "5.3.1",
+    "@playwright/test": "1.61.1",
+    "@resvg/resvg-js": "2.6.2",
+    "@types/chrome": "0.3.10",
+    "@types/node": "24.19.5",
+    "esbuild": "0.28.2",
+    "fflate": "0.8.4",
+    "pdf-lib": "1.17.1",
+    "prettier": "3.10.3",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "pdfjs-dist": "6.5.438"
+  }
+}
