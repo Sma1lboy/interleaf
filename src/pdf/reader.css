@@ -124,12 +124,8 @@ body.viewer {
   height: calc(var(--sheet-width) / var(--ratio));
   contain: layout style paint;
 }
-.paper-pair:empty:before,
-.paper-pair:empty:after {
-  content: "";
-  display: block;
-  background: var(--inset);
-  height: 100%;
+.paper-pair:empty {
+  border-inline: var(--sheet-width) solid var(--inset);
   border-radius: var(--radius-xs);
 }
 .sheet {
@@ -275,13 +271,15 @@ body.viewer {
   .document {
     padding: 12px;
   }
+  .paper-pair:empty {
+    border-right: 0;
+  }
   .paper-pair {
     grid-template-columns: var(--sheet-width);
     gap: 0;
   }
   [data-pane="source"] .right,
-  [data-pane="translated"] .left,
-  .paper-pair:empty:after {
+  [data-pane="translated"] .left {
     display: none;
   }
   .sheet-progress {

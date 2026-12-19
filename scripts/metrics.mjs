@@ -56,7 +56,7 @@ function duration(name) {
       medianInputWithLocalFixtureMS: median(samples.map((s) => s.latencyMS)),
     }
   }
-  if (name === "pdf-study-sustained") {
+  if (name.startsWith("pdf-study-")) {
     const pages = rows.filter((row) => row.page)
     return {
       ...common,
@@ -67,6 +67,7 @@ function duration(name) {
       maxPixels: end.maxPixels,
       avgReadyMS: end.avgReadyMS,
       jsHeapKB: range(pages.map((r) => r.jsKB)),
+      bufferKB: pages[0].bufferKB ? range(pages.map((r) => r.bufferKB)) : undefined,
       eventListeners: range(pages.map((r) => r.listeners)),
     }
   }
@@ -95,6 +96,21 @@ function duration(name) {
     eventListeners: range(samples.map((r) => r.mem.events)),
   }
 }
+function pdfMemory(tag) {
+  const rows = readFileSync(".local/metrics/pdf-study-" + tag + "-memory.jsonl", "utf8")
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line))
+  const all = rows.filter((r) => r.bitmaps === 6)
+  if (rows.at(-1).passed !== 180 || all.length !== 17) throw Error("Incomplete memory benchmark")
+  return {
+    pages: 180,
+    stableSamples: all.length,
+    medianBufferKiB: median(all.map((r) => r.backingKB)),
+    medianEventListeners: median(all.map((r) => r.listeners)),
+    meanReadyMS: rows.at(-1).avgReadyMS,
+  }
+}
 const zip = "artifacts/rove-translate-" + take("package.json").version + ".zip"
 const packed = readFileSync(zip)
 const reuse = local("reuse-initial")
@@ -104,6 +120,7 @@ const normal = take(".local/live/results.json")
 const metrics = {
   package: { bytes: packed.length, sha256: createHash("sha256").update(packed).digest("hex") },
   syntheticScroll: { before: bench("first"), after: bench("tuned") },
+  pdfMemory: { before: pdfMemory("sample"), after: pdfMemory("improved") },
   repeatedToggles: {
     browser: reuse.browser,
     count: reuse.rounds,
@@ -147,6 +164,7 @@ const metrics = {
       "endurance-release",
       "idle-input-release",
       "pdf-study-sustained",
+      "pdf-study-release",
     ]
       .map((n) => [n, duration(n)])
       .filter(([, r]) => r),

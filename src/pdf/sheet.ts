@@ -1,3 +1,4 @@
+import { swatches } from "./colors"
 import { scanPage, type ScanTarget } from "./scans"
 import type { PDFDocumentProxy } from "pdfjs-dist"
 import { translateText } from "../core/bridge"
@@ -13,46 +14,6 @@ const stop = (signal: AbortSignal) => {
 }
 const insets = (x: number, y: number, w: number, h: number, width: number, height: number) =>
   `left:${pct(x, width)};top:${pct(y, height)};width:${pct(w, width)};height:${pct(h, height)};`
-function palette(canvas: HTMLCanvasElement) {
-  const sample = document.createElement("canvas")
-  sample.width = Math.min(canvas.width, 640)
-  sample.height = Math.floor(canvas.height * (sample.width / canvas.width))
-  const ctx = sample.getContext("2d", { willReadFrequently: true })!
-  ctx.drawImage(canvas, 0, 0, sample.width, sample.height)
-  const data = ctx.getImageData(0, 0, sample.width, sample.height).data
-  return (x: number, y: number, w: number, h: number) => {
-    const samples = new Map<number, number>()
-    for (let u = 0; u < 13; u++)
-      for (let v = 0; v < 5; v++) {
-        const at =
-          (Math.max(0, Math.min(sample.height - 1, Math.floor((y + (v * h) / 5) * sample.height))) *
-            sample.width +
-            Math.max(0, Math.min(sample.width - 1, Math.floor((x + (u * w) / 13) * sample.width)))) *
-          4
-        const color = data[at] * 65536 + data[at + 1] * 256 + data[at + 2]
-        samples.set(color, (samples.get(color) ?? 0) + 1)
-      }
-    const best = [...samples.entries()].sort((a, b) => b[1] - a[1])[0][0]
-    const r = best >> 16,
-      g = (best >> 8) & 255,
-      b = best & 255
-    const dark = r * 0.3 + g * 0.59 + b * 0.11 < 139
-    let color = dark ? "#faf9f5" : "#181817"
-    let largest = 68
-    for (const sample of samples.keys()) {
-      const a = sample >> 16,
-        b1 = (sample >> 8) & 255,
-        c = sample & 255
-      const difference = (dark ? 1 : -1) * (0.3 * (a - r) + 0.59 * (b1 - g) + 0.11 * (c - b))
-      if (difference > largest) {
-        largest = difference
-        color =
-          Math.max(a, b1, c) - Math.min(a, b1, c) > 25 ? `rgb(${a} ${b1} ${c})` : dark ? "#faf9f5" : "#181817"
-      }
-    }
-    return { background: `rgb(${r} ${g} ${b})`, color }
-  }
-}
 type SheetArgs = ScanTarget & {
   doc: PDFDocumentProxy
   number: number
@@ -90,6 +51,39 @@ function fitText(batch: Fit[]) {
     batch = resize
   }
 }
+interface Passage {
+  origin: HTMLElement
+  box: HTMLElement
+  text: string
+}
+function linkPassages(parent: HTMLElement, signal: AbortSignal, show: SheetArgs["show"]) {
+  const pairs = new Map<number, Passage>()
+  const find = (target: EventTarget | null) => {
+    if (!(target instanceof Element)) return
+    const block = target.closest<HTMLElement>("[data-block]")
+    if (block && parent.contains(block)) return pairs.get(Number(block.dataset.block))
+  }
+  const highlight = (event: Event) => {
+    const pair = find(event.target)
+    if (!pair) return
+    const on = event.type === "pointerover" || event.type === "focusin"
+    pair.origin.classList.toggle("marked", on)
+    pair.box.classList.toggle("marked", on)
+  }
+  const open = (event: Event) => {
+    if (event instanceof KeyboardEvent && event.key !== "Enter" && event.key !== " ") return
+    if (event.type === "click" && getSelection()?.isCollapsed === false) return
+    const target = find(event.target)
+    if (!target) return
+    event.preventDefault()
+    show(target.text, target.box.textContent ?? "")
+  }
+  for (const type of ["pointerover", "pointerout", "focusin", "focusout"])
+    parent.addEventListener(type, highlight, { signal })
+  parent.addEventListener("click", open, { signal })
+  parent.addEventListener("keydown", open, { signal })
+  return pairs
+}
 export async function mountSheet(args: SheetArgs) {
   const { doc, number, canvasWidth, parent, signal, prefs } = args
   const tr = localize(prefs.locale)
@@ -99,28 +93,28 @@ export async function mountSheet(args: SheetArgs) {
   const width = base.width,
     height = base.height
   parent.style.setProperty("--ratio", String(width / height))
-  const dpi = Math.max(
-    0.25,
-    Math.min(
-      3.2,
-      (canvasWidth / width) * Math.max(2, window.devicePixelRatio),
-      Math.sqrt(5_000_000 / (width * height)),
-    ),
+  const dpi = Math.min(
+    3.2,
+    (canvasWidth / width) * Math.max(2, window.devicePixelRatio),
+    Math.sqrt(5_000_000 / (width * height)),
+    8192 / Math.max(width, height),
   )
   const view = page.getViewport({ scale: dpi })
   const original = el("canvas", "sheet-image")
   original.width = Math.ceil(view.width)
   original.height = Math.ceil(view.height)
   const painting = page.render({ canvas: original, viewport: view })
-  signal.addEventListener("abort", () => painting.cancel(), { once: true })
-  const [content] = await Promise.all([page.getTextContent(), painting.promise])
+  const cancel = () => painting.cancel()
+  signal.addEventListener("abort", cancel, { once: true })
+  const [content] = await Promise.all([page.getTextContent(), painting.promise]).finally(() =>
+    signal.removeEventListener("abort", cancel),
+  )
   stop(signal)
   const blocks = layout(content, base.transform, width, height)
   const image = el("canvas", "sheet-image")
   image.width = original.width
   image.height = original.height
   image.getContext("2d")?.drawImage(original, 0, 0)
-  const colors = palette(original)
   const left = div("sheet left", original)
   const masks = div("mask-layer")
   const right = div("sheet right", image, masks)
@@ -158,8 +152,8 @@ export async function mountSheet(args: SheetArgs) {
   }
   function renderBlock(block: Block, id: number, text: string) {
     if (text === block.text) return
-    const { x, y, w, h, maxWidth, maxHeight, font } = block
-    const swatch = colors(x / width, y / height, w / width, h / height)
+    const { x, y, maxWidth, maxHeight, font } = block
+    const swatch = colors[id]
     const origin = layers[id]
     for (const row of block.rows) {
       const mask = div("mask")
@@ -187,22 +181,8 @@ export async function mountSheet(args: SheetArgs) {
     box.tabIndex = 0
     box.dataset.block = String(id)
     box.title = tr("点击查看此段原文和译文", "Click to compare this passage")
-    for (const element of [origin, box]) {
-      const mark = (on: boolean) => {
-        origin.classList.toggle("marked", on)
-        box.classList.toggle("marked", on)
-      }
-      element.onpointerenter = () => mark(true)
-      element.onpointerleave = () => mark(false)
-      element.onfocus = () => mark(true)
-      element.onblur = () => mark(false)
-      element.onclick = () => {
-        if (getSelection()?.isCollapsed !== false) args.show(block.text, text)
-      }
-      element.onkeydown = (e) => {
-        if (e.key === "Enter") args.show(block.text, text)
-      }
-    }
+    box.role = "button"
+    pairs.set(id, { origin, box, text: block.text })
     right.append(box)
     queue.push({ box, em, size: em })
     if (!frame) frame = requestAnimationFrame(flush)
@@ -225,6 +205,8 @@ export async function mountSheet(args: SheetArgs) {
       : tr("此页没有可提取的文字", "No extractable text on this page")
     return
   }
+  const colors = swatches(original, blocks, width, height)
+  const pairs = linkPassages(parent, signal, args.show)
   let counter = 0,
     failed = 0,
     err = "",

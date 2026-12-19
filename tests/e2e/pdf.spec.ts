@@ -124,3 +124,29 @@ test("scanned pages require a separate action and only send a single page image"
     await h.close()
   }
 })
+
+test("paragraph controls stay paired on hover, keyboard focus and pointer clicks after zoom", async () => {
+  const h = await rig()
+  try {
+    await configure(await h.open(), h.host.origin + "/v1")
+    const v = await load(h, h.host.pdf)
+    const sheet = v.locator('[data-n="1"]')
+    const to = sheet.locator(".text-block").filter({ hasText: "清晨的列车" })
+    const from = sheet.locator(".origin-block").filter({ hasText: "The morning train" })
+    await to.hover()
+    await expect(from).toHaveClass(/marked/)
+    await v.getByRole("button", { name: "放大" }).click()
+    await from.hover()
+    await expect(to).toHaveClass(/marked/)
+    await from.click()
+    await expect(v.locator("dialog[open]")).toContainText("清晨的列车")
+    await v.keyboard.press("Escape")
+    await to.focus()
+    await v.keyboard.press("Space")
+    await expect(v.locator("dialog[open]")).toContainText("The morning train")
+    await v.keyboard.press("Escape")
+    await expect(v.locator("dialog")).not.toBeVisible()
+  } finally {
+    await h.close()
+  }
+})

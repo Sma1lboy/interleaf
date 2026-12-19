@@ -104,12 +104,13 @@ try {
     completed = i
     if (i % 10 === 0 || i === 1 || i === pages) {
       await cdp.send("HeapProfiler.collectGarbage")
-      const { usedSize } = await cdp.send("Runtime.getHeapUsage")
+      const { usedSize, backingStorageSize } = await cdp.send("Runtime.getHeapUsage")
       const dom = await cdp.send("Memory.getDOMCounters")
       log({
         page: i,
         readyMS: elapsed,
         jsKB: Math.round(usedSize / 1024),
+        bufferKB: Math.round((backingStorageSize ?? 0) / 1024),
         nodes: dom.nodes,
         listeners: dom.jsEventListeners,
         ...occupancy,
