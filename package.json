@@ -29,7 +29,10 @@
     "controls": "node --import tsx scripts/controls-check.ts",
     "playback": "node --import tsx scripts/playback.ts",
     "study:pdf": "node --import tsx scripts/pdf-study.ts",
-    "study:input": "node --import tsx scripts/idle-input.ts"
+    "study:input": "node --import tsx scripts/idle-input.ts",
+    "study:audio": "node --import tsx scripts/tab-audio-check.ts",
+    "study:slow": "node --import tsx scripts/slow-api.ts",
+    "study:scale": "node --import tsx scripts/screen-scales.ts"
   },
   "engines": {
     "node": ">=22.13"

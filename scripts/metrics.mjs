@@ -45,6 +45,19 @@ function duration(name) {
     durationMS: end.durationMS || end.elapsedMS,
     errors: end.errors,
   }
+  if (name === "audio-playback-release") {
+    return {
+      ...common,
+      sourceBundle: rows[0].bundle,
+      segments: end.passed,
+      captured: end.captured,
+      translated: end.translations,
+      clipPeakBytes: end.peakBytes,
+      stopped: end.stopped,
+      observedMedianMS: end.medianMS,
+      observedP95MS: end.p95MS,
+    }
+  }
   if (name === "idle-input-release") {
     return {
       ...common,
@@ -119,6 +132,16 @@ const video = take(".local/real-media.json")
 const normal = take(".local/live/results.json")
 const metrics = {
   package: { bytes: packed.length, sha256: createHash("sha256").update(packed).digest("hex") },
+  screenScales: local("scales").map((r) => ({
+    dpr: r.scale,
+    popupWidth: r.popupSize[1],
+    popupDocumentWidth: r.popupSize[3],
+    heightRounding: Math.abs(r.popupSize[2] - r.popupSize[4]),
+    pageYDifference: r.dims.y,
+    pageHeightDifference: r.dims.height,
+    clippedBlocks: r.dims.clip,
+  })),
+  slowProvider: take(".local/slow-api.log"),
   syntheticScroll: { before: bench("first"), after: bench("tuned") },
   pdfMemory: { before: pdfMemory("sample"), after: pdfMemory("improved") },
   repeatedToggles: {
@@ -165,6 +188,7 @@ const metrics = {
       "idle-input-release",
       "pdf-study-sustained",
       "pdf-study-release",
+      "audio-playback-release",
     ]
       .map((n) => [n, duration(n)])
       .filter(([, r]) => r),

@@ -3,6 +3,61 @@
     "bytes": 2577169,
     "sha256": "3c309cbca7d3cb3c565c776ab969d6fcac938443fc7203e71d1bfdad864c1186"
   },
+  "screenScales": [
+    {
+      "dpr": 1,
+      "popupWidth": 320,
+      "popupDocumentWidth": 320,
+      "heightRounding": 0,
+      "pageYDifference": 0,
+      "pageHeightDifference": 0,
+      "clippedBlocks": 0
+    },
+    {
+      "dpr": 1.25,
+      "popupWidth": 320,
+      "popupDocumentWidth": 320,
+      "heightRounding": 1,
+      "pageYDifference": 0,
+      "pageHeightDifference": 0,
+      "clippedBlocks": 0
+    },
+    {
+      "dpr": 1.5,
+      "popupWidth": 320,
+      "popupDocumentWidth": 320,
+      "heightRounding": 1,
+      "pageYDifference": 0,
+      "pageHeightDifference": 0,
+      "clippedBlocks": 0
+    },
+    {
+      "dpr": 2,
+      "popupWidth": 320,
+      "popupDocumentWidth": 320,
+      "heightRounding": 0,
+      "pageYDifference": 0,
+      "pageHeightDifference": 0,
+      "clippedBlocks": 0
+    },
+    {
+      "dpr": 3,
+      "popupWidth": 320,
+      "popupDocumentWidth": 320,
+      "heightRounding": 0,
+      "pageYDifference": 0,
+      "pageHeightDifference": 0,
+      "clippedBlocks": 0
+    }
+  ],
+  "slowProvider": {
+    "version": "159.0.8154.108",
+    "responseMS": 85,
+    "timeoutObservedMS": 28287,
+    "retryAfterTimeout": true,
+    "retryAfterRateLimit": true,
+    "errors": []
+  },
   "syntheticScroll": {
     "before": {
       "chrome": "159.0.8154.108",
@@ -306,6 +361,43 @@
       ],
       "restored": true
     },
+    "endurance-release": {
+      "from": "2026-12-19T11:34:30.722Z",
+      "to": "2026-12-19T20:53:56.760Z",
+      "browser": "159.0.8154.108",
+      "durationMS": 33567335,
+      "errors": 0,
+      "sourceBundle": "zip-d360405bf961",
+      "cycles": 348,
+      "idleMS": 90000,
+      "extraRequestsWhileIdle": 0,
+      "maxBitmaps": 6,
+      "jsHeapKB": [
+        2939,
+        3239
+      ],
+      "nodes": [
+        1481,
+        1493
+      ],
+      "eventListeners": [
+        31,
+        31
+      ]
+    },
+    "idle-input-release": {
+      "from": "2026-12-19T11:44:29.076Z",
+      "to": "2026-12-19T20:55:44.971Z",
+      "browser": "159.0.8154.108",
+      "durationMS": 33076709,
+      "errors": 0,
+      "sourceBundle": ".local/gates/zip-d7d93a690303",
+      "cycles": 110,
+      "inputs": 220,
+      "idlePerRoundSeconds": 300,
+      "extraRequestsWhileIdle": 0,
+      "medianInputWithLocalFixtureMS": 35
+    },
     "pdf-study-sustained": {
       "from": "2026-12-19T11:46:17.658Z",
       "to": "2026-12-19T12:51:37.842Z",
@@ -325,6 +417,31 @@
       "eventListeners": [
         233,
         333
+      ]
+    },
+    "pdf-study-release": {
+      "from": "2026-12-19T12:27:58.740Z",
+      "to": "2026-12-19T20:48:20.688Z",
+      "browser": "159.0.8154.108",
+      "durationMS": 30022605,
+      "errors": 0,
+      "sourceBundle": ".local/gates/zip-3c309cbca7d3",
+      "pages": 600,
+      "dwellMS": 50000,
+      "maxBitmaps": 6,
+      "maxPixels": 13508544,
+      "avgReadyMS": 24,
+      "jsHeapKB": [
+        2975,
+        3848
+      ],
+      "bufferKB": [
+        475,
+        476
+      ],
+      "eventListeners": [
+        51,
+        60
       ]
     }
   }
