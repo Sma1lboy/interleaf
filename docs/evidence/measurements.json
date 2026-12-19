@@ -1,7 +1,7 @@
 {
   "package": {
-    "bytes": 2576717,
-    "sha256": "d360405bf96130c1ee5dcdc9061f9963c1ad6edc6041f1bc8e244974b03f6d95"
+    "bytes": 2576925,
+    "sha256": "d7d93a690303b3d11d8b3f204353a586c796261e1d85ff1e3b6cce846cf3dae5"
   },
   "syntheticScroll": {
     "before": {
@@ -226,6 +226,7 @@
       "browser": "149.0.7827.55",
       "durationMS": 1989488,
       "errors": 0,
+      "sourceBundle": "development",
       "cycles": 40,
       "idleMS": 43000,
       "extraRequestsWhileIdle": 0,

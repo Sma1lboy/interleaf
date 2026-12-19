@@ -27,7 +27,9 @@
     "reuse": "node --import tsx scripts/reuse.ts",
     "startup": "node --import tsx scripts/startup.ts",
     "controls": "node --import tsx scripts/controls-check.ts",
-    "playback": "node --import tsx scripts/playback.ts"
+    "playback": "node --import tsx scripts/playback.ts",
+    "study:pdf": "node --import tsx scripts/pdf-study.ts",
+    "study:input": "node --import tsx scripts/idle-input.ts"
   },
   "engines": {
     "node": ">=22.13"

@@ -157,3 +157,19 @@ test("a plain textarea inside an open shadow root translates without modifying s
     await h.close()
   }
 })
+test("Chinese messages with long API names automatically go to English, English goes to Chinese", async () => {
+  const h = await rig("/input")
+  try {
+    await configure(await h.open(), h.host.origin + "/list", { protocol: "list" })
+    const f = h.page.locator("textarea")
+    await f.fill("这个 API endpoint 怎么用？")
+    await press(f)
+    await expect(f).toHaveValue(/译文/)
+    await f.fill("A story named 你好.")
+    await press(f)
+    await expect(f).toHaveValue(/译文/)
+    expect(h.host.calls.map((r) => r.target)).toEqual(["en", "zh-CN"])
+  } finally {
+    await h.close()
+  }
+})

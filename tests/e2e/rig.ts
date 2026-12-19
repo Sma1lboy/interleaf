@@ -20,6 +20,7 @@ interface Call {
   path: string
   texts: string[]
   auth?: string
+  target?: string
   time: number
   length: number
 }
@@ -49,13 +50,22 @@ export async function server(voice = false) {
       const content = Buffer.concat(chunks)
       let texts: string[] = []
       let image = false
+      let target: string | undefined
       if (!path.endsWith("transcriptions")) {
         const data = JSON.parse(content.toString())
+        target = data.target_lang
         const prompt = data.input ?? data.messages?.at(-1)?.content
         image = Array.isArray(prompt)
         if (!image) texts = data.text_list ?? (data.text ? [data.text] : JSON.parse(prompt))
       }
-      calls.push({ path, texts, auth: req.headers.authorization, time: Date.now(), length: content.length })
+      calls.push({
+        path,
+        texts,
+        target,
+        auth: req.headers.authorization,
+        time: Date.now(),
+        length: content.length,
+      })
       if (state.delay) await new Promise((r) => setTimeout(r, state.delay))
       const strings = texts.map(state.custom ?? translate)
       const output =

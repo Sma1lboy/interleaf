@@ -45,6 +45,31 @@ function duration(name) {
     durationMS: end.durationMS || end.elapsedMS,
     errors: end.errors,
   }
+  if (name === "idle-input-release") {
+    return {
+      ...common,
+      sourceBundle: rows[0].bundle,
+      cycles: end.passed,
+      inputs: end.inputs,
+      idlePerRoundSeconds: rows[0].seconds,
+      extraRequestsWhileIdle: samples.reduce((a, s) => a + s.idleRequests, 0),
+      medianInputWithLocalFixtureMS: median(samples.map((s) => s.latencyMS)),
+    }
+  }
+  if (name === "pdf-study-sustained") {
+    const pages = rows.filter((row) => row.page)
+    return {
+      ...common,
+      sourceBundle: rows[0].bundle,
+      pages: end.passed,
+      dwellMS: rows[0].dwellMS,
+      maxBitmaps: end.maxBitmaps,
+      maxPixels: end.maxPixels,
+      avgReadyMS: end.avgReadyMS,
+      jsHeapKB: range(pages.map((r) => r.jsKB)),
+      eventListeners: range(pages.map((r) => r.listeners)),
+    }
+  }
   if (players)
     return {
       ...common,
@@ -60,6 +85,7 @@ function duration(name) {
     }
   return {
     ...common,
+    sourceBundle: name === "endurance-release" ? "zip-d360405bf961" : "development",
     cycles: end.passed,
     idleMS: rows[0].idle,
     extraRequestsWhileIdle: samples.reduce((a, s) => a + s.extra, 0),
@@ -114,7 +140,14 @@ const metrics = {
     },
   },
   endurance: Object.fromEntries(
-    ["endurance-first", "endurance-medium", "playback-continuous", "endurance-release"]
+    [
+      "endurance-first",
+      "endurance-medium",
+      "playback-continuous",
+      "endurance-release",
+      "idle-input-release",
+      "pdf-study-sustained",
+    ]
       .map((n) => [n, duration(n)])
       .filter(([, r]) => r),
   ),

@@ -31,13 +31,34 @@ export function isTarget(text: string, pair: Pair): boolean {
   const script = scriptOf(text)
   return !!script && script === pair.to && script !== "ar"
 }
+// Count API names and paths as words, so long English identifiers don't outweigh a Chinese sentence.
+function chineseSentence(text: string) {
+  const prose = text
+    .slice(0, 1024)
+    .replace(/(?:https?:\/\/|www\.)[^\s，。！？\p{Script=Han}]+|`[^`\n]+`/gu, " ")
+  const chars = prose.match(han)?.length ?? 0
+  if (!chars) return false
+  const words = prose.match(/[A-Za-z0-9]+(?:[.\/'_-][A-Za-z0-9]+)*/g)?.length ?? 0
+  if (!words) return true
+  if (chars === 1) return /[吗呢吧呀][！？。]?$/.test(prose.trim()) && words <= 2
+  const runs = prose.match(/\p{Script=Han}+/gu)?.length ?? 0
+  if (/[，。！？、]/.test(prose) && chars * 1.6 >= words) return true
+  if (runs > 1 && chars >= words) return true
+  if (runs === 1 && words >= 3 && chars < words * 2) return false
+  return chars >= words * 1.25
+}
 export function inputPair(text: string, prefs: Preferences): Pair {
   if (prefs.inputTo !== "smart") return { from: "auto", to: prefs.inputTo }
   const lang = scriptOf(text)
-  const matches = lang === prefs.to || (lang === "zh-CN" && prefs.to === "zh-TW")
+  const chinese = lang === "zh-CN" || (!lang && chineseSentence(text))
+  const matches = lang === prefs.to || (chinese && (prefs.to === "zh-CN" || prefs.to === "zh-TW"))
   const reverse = prefs.from === "auto" ? (prefs.to === "en" ? "zh-CN" : "en") : prefs.from
   const latinEnglish =
-    prefs.to === "en" && !lang && /[A-Za-z]/u.test(text) && !/[^\p{ASCII}\p{P}\s]/u.test(text)
+    prefs.to === "en" &&
+    !lang &&
+    !chinese &&
+    /[A-Za-z]/u.test(text) &&
+    !/[^\p{ASCII}\p{P}\s\p{Script=Han}]/u.test(text)
   return { from: "auto", to: matches || latinEnglish ? reverse : prefs.to }
 }
 export function pieces(text: string, cap = 2100): string[] {

@@ -35,3 +35,30 @@ test("non-prose and accidental credentials are ignored; settings reject invalid 
   assert.equal(validPair({ from: "__proto__", to: "en" }), false)
   assert.equal(validPrefs(defaults.prefs), true)
 })
+test("smart direction respects Chinese surrounding English model names, paths, numbers, and product names", () => {
+  for (const text of [
+    "这个 API endpoint 怎么用？",
+    "请把 model 改为 gpt-6-luna。",
+    "Rove 与 TUI 的 UI 要统一",
+    "我在修 GPU bug",
+    "AGENTS.md 里的 policy 应该用中文写。",
+    "这个 Chrome extension 好用吗？",
+    "帮我查看本机安装的browser extensions",
+    "给我 GitHub PR 地址",
+    "把 `feature/workflow-capture` 合并到 main",
+    "打开 https://example.org/ref?id=5",
+    "这个 token budget 够吗？",
+  ]) {
+    assert.equal(inputPair(text, defaults.prefs).to, "en", text)
+    assert.equal(inputPair(text, { ...defaults.prefs, to: "en" }).to, "en", text)
+  }
+  for (const text of [
+    "Hello, can I use 中文 here?",
+    "A story named 你好.",
+    "You say 世界, I say hello.",
+    "What is the meaning of 交通工具?",
+    "これは日本語の API です。",
+  ]) {
+    assert.equal(inputPair(text, defaults.prefs).to, "zh-CN", text)
+  }
+})
