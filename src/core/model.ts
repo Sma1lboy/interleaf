@@ -150,9 +150,12 @@ export interface Line {
 }
 export type Action =
   | { op: "status" }
+  | { op: "player-key" }
+  | { op: "transcript"; key: string }
   | { op: "page"; on?: boolean }
   | { op: "retry" }
   | { op: "selection"; value?: string }
+  | { op: "selected-text" }
   | { op: "captions"; on?: boolean; lines?: Line[]; file?: string }
   | { op: "audio"; on: boolean }
   | { op: "prefs"; settings: PublicSettings; reset?: boolean }

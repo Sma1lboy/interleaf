@@ -43,6 +43,7 @@ await Promise.all([
     ...base,
     format: "esm",
     entryPoints: {
+      engine: "src/content/index.ts",
       worker: "src/background/worker.ts",
       popup: "src/ui/popup.ts",
       pdf: "src/pdf/viewer.ts",
@@ -50,7 +51,7 @@ await Promise.all([
       pcm: "src/video/pcm.ts",
     },
   }),
-  build({ ...base, format: "iife", entryPoints: { content: "src/content/index.ts" } }),
+  build({ ...base, format: "iife", entryPoints: { content: "src/content/bootstrap.ts" } }),
   build({
     ...base,
     loader: { ".css": "css" },
@@ -59,7 +60,7 @@ await Promise.all([
   }),
 ])
 const sizes = await Promise.all(
-  ["content", "worker", "popup", "pdf"].map(
+  ["content", "engine", "worker", "popup", "pdf"].map(
     async (name) => name + " " + (await stat(out + "/" + name + ".js")).size + " B",
   ),
 )

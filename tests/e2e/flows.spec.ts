@@ -75,7 +75,7 @@ test("PDF renders and translates real text side by side, jumps and zooms", async
   try {
     const p = await h.open()
     await configure(p, h.host.origin + "/v1")
-    const next = h.ctx.waitForEvent("page", (page) => page.url().includes("pdf.html"))
+    const next = h.ctx.waitForEvent("page")
     await p.getByRole("button", { name: "双页 PDF" }).click()
     const view = await next
     await view.setViewportSize({ width: 1440, height: 1024 })

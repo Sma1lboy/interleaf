@@ -131,8 +131,16 @@ function textView() {
   result.role = "status"
   result.dir = input.dir = "auto"
   const copy = iconBtn("copy", tr("复制译文", "Copy translation"), async () => {
-    await navigator.clipboard.writeText(result.textContent ?? "")
-    copy.replaceChildren(icon("check"))
+    try {
+      await navigator.clipboard.writeText(result.textContent ?? "")
+      copy.replaceChildren(icon("check"))
+    } catch {
+      const range = document.createRange()
+      range.selectNodeContents(result)
+      getSelection()?.removeAllRanges()
+      getSelection()?.addRange(range)
+      copy.title = tr("按系统快捷键复制", "Use the keyboard shortcut to copy")
+    }
   })
   copy.hidden = true
   const run = button(tr("翻译", "Translate"), "primary", () => void go(), "parallel")
@@ -177,15 +185,33 @@ function textView() {
   }
   root.append(header, languagePair(), input, result, errorBox, div("text-bottom", copy, span("spacer"), run))
   input.focus()
+  let touched = false
+  input.addEventListener(
+    "input",
+    () => {
+      touched = true
+    },
+    { once: true },
+  )
+  if (!blocked && !isPDF)
+    void send<string>({ kind: "selected", tabId })
+      .then((source) => {
+        if (source && input.isConnected && !touched && !input.value) {
+          input.value = source
+          input.setSelectionRange(source.length, source.length)
+        }
+      })
+      .catch(() => {})
 }
-async function pdf() {
+async function pdf(current = true) {
   try {
-    const url = isPDF ? tabURL : undefined
+    const url = current && isPDF ? tabURL : undefined
     if (url && /^https?:/.test(url)) {
       const u = new URL(url)
       const allowed = await chrome.permissions.request({ origins: [u.protocol + "//" + u.hostname + "/*"] })
       if (!allowed) fail("access")
     }
+    await prefsWrites
     await action({ op: "open-pdf", url })
   } catch (e) {
     message(e)
@@ -240,14 +266,16 @@ function main() {
     input.ariaChecked = String(!info.prefs.input)
     void change({ input: !info.prefs.input })
   })
-  const inputRow = div(
-    "row",
+  const inputRow = el(
+    "label",
+    "row input-row",
     icon("input"),
     span("", inputLabel),
     span("spacer"),
     el("kbd", "", tr("空格 × 3", "Space × 3")),
     input,
   )
+  inputRow.title = tr("快速按三次空格翻译，Esc 取消", "Press Space three times to translate. Esc cancels.")
   const videoLabel = tr("视频字幕", "Captions")
   const video = toggle(
     videoLabel,
@@ -259,6 +287,10 @@ function main() {
     "row-action",
     () => {
       ccExpanded = !ccExpanded
+      if (!ccExpanded && more.contains(errorBox)) {
+        message()
+        footer.before(errorBox)
+      }
       paint()
     },
     "captions",
@@ -294,10 +326,15 @@ function main() {
   })
   const help = el("p", "hint")
   more.append(help, div("actions", load, audio), importFile)
-  const openPDF = button(tr("双页 PDF", "Side-by-side PDF"), "row-action full", () => void pdf(), "pdf")
+  const openPDF = button(
+    isPDF ? tr("打开其他 PDF", "Open another PDF") : tr("双页 PDF", "Side-by-side PDF"),
+    "row-action full",
+    () => void pdf(false),
+    isPDF ? "folder" : "pdf",
+  )
   openPDF.append(icon("external", 16))
   const pdfRow = div("row", openPDF)
-  const tools = div("tools", display, inputRow, videoRow, more, pdfRow)
+  const tools = isPDF ? div("tools", pdfRow) : div("tools", display, inputRow, videoRow, more, pdfRow)
   const model = button(
     info.service?.model && info.service.protocol === "chat"
       ? info.service.model
@@ -345,7 +382,10 @@ function main() {
         settings()
         return
       }
-      if (codeOf(e) === "noVideo") ccExpanded = true
+      if (cmd.op === "audio" || cmd.op === "captions") {
+        ccExpanded = true
+        more.append(errorBox)
+      } else footer.before(errorBox)
       message(e)
     } finally {
       busy = false
@@ -359,12 +399,13 @@ function main() {
       : state.page
         ? tr("恢复原文", "Show original")
         : tr("翻译网页", "Translate page")
-    page.replaceChildren(
-      icon(isPDF ? "pdf" : state.page ? "original" : "parallel"),
-      span("label", title),
-      span("spacer"),
-      span("mono", isPDF ? "↗" : shortcut),
-    )
+    if (page.querySelector(".label")?.textContent !== title)
+      page.replaceChildren(
+        icon(isPDF ? "pdf" : state.page ? "original" : "parallel"),
+        span("label", title),
+        span("spacer"),
+        isPDF ? icon("external", 14) : span("mono", shortcut),
+      )
     page.className = "translate-action " + (state.page ? "quiet" : "primary")
     page.disabled = blocked && !isPDF
     page.title = page.disabled ? explain("noAccess", info.prefs.locale) : title
@@ -393,7 +434,9 @@ function main() {
         : tr("转写本页音频", "Transcribe tab")
       : tr("设置语音转写", "Set up speech")
     help.textContent = info.speech
-      ? tr("手动转写会把本标签页的音频发送至 ", "Tab audio goes to ") + new URL(info.speech.url).host + "。"
+      ? tr("本页音频发往 ", "Tab audio goes to ") +
+        new URL(info.speech.url).host +
+        tr("，转写文字由翻译接口处理。", ". The translation API receives the transcript.")
       : tr(
           "优先读取播放器字幕。没有字幕时，可导入字幕文件或设置语音转写。",
           "Uses the player’s captions. You can also load a subtitle file or configure speech to text.",
@@ -413,7 +456,10 @@ function main() {
           : state.ccError
             ? explain(state.ccError, info.prefs.locale)
             : state.captions && state.source === "none"
-              ? tr("请打开播放器的 CC 字幕。", "Turn on CC in the video player.")
+              ? tr(
+                  "尚未读到字幕。可开启 CC 或使用语音转写。",
+                  "No captions yet. Turn on CC or transcribe this tab.",
+                )
               : ""
     retry.hidden = !state.failed
     feedback.className = "notice" + (state.failed || state.ccError ? " error" : "")
@@ -426,7 +472,18 @@ function main() {
         state.pending ? 420 : 1000,
       )
   }
-  root.append(first, languagePair(), page, feedback, tools, errorBox, footer)
+  root.append(first)
+  if (isPDF && tabURL) {
+    const filePath = new URL(tabURL).pathname
+    let filename = filePath.split("/").filter(Boolean).at(-1) || "PDF"
+    try {
+      filename = decodeURIComponent(filename)
+    } catch {}
+    const file = div("pdf-name mono", icon("page", 14), span("ellipsis", filename))
+    file.title = filename
+    root.append(file)
+  }
+  root.append(languagePair(), page, feedback, tools, errorBox, footer)
   paint()
 }
 async function start() {
@@ -438,7 +495,7 @@ async function start() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
   tabId = tab?.id ?? -1
   tabURL = tab?.url
-  isPDF = !!tabURL && /\.pdf(?:[?#]|$)/i.test(tabURL)
+  isPDF = !!tabURL && /(?:\.pdf(?:[?#]|$)|\/pdf(?:[\/\?#]|$)|[?&]format=pdf(?:[&#]|$))/i.test(tabURL)
   const commands = await chrome.commands.getAll()
   shortcut =
     commands
@@ -454,6 +511,11 @@ async function start() {
   await reloadStatus()
 }
 window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && panel === "settings" && root.querySelector("details[open]")) {
+    e.preventDefault()
+    root.querySelector<HTMLButtonElement>(".back-to-api")?.click()
+    return
+  }
   if (e.key === "Escape" && panel !== "main" && !standalone && info.service) {
     e.preventDefault()
     main()

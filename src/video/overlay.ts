@@ -2,6 +2,7 @@ import { element, Surface } from "../content/surface"
 import { localize, type Preferences } from "../core/model"
 const extra = `
  .caption{position:fixed;width:max-content;transform:translateX(-50%);text-align:center;line-height:1.34;font-weight:570;pointer-events:none;white-space:pre-line;text-wrap:balance;overflow-wrap:anywhere;color:#faf9f5;text-shadow:0 1px 2px rgb(0 0 0/.65);border-radius:6px;padding:.21em .57em .25em;background:rgb(15 15 14/.86)}
+ .caption.long{overflow:auto;pointer-events:auto;overscroll-behavior:contain;scrollbar-width:thin}
  .source{color:#e7e4de;font-size:.8em;font-weight:450;}
  .target:not(:empty){font-size:1em;letter-spacing:.01em}
  .source:not(:empty)+.target:not(:empty){margin-top:.1em}
@@ -10,6 +11,11 @@ const extra = `
  .control button{color:var(--ink)}
  .caption[hidden], .control[hidden]{display:none!important}
 `
+const widthOf = (text: string) => {
+  let em = 0
+  for (const ch of text) em += ch === " " ? 0.3 : ch.charCodeAt(0) < 256 ? 0.54 : 1
+  return em
+}
 export class SubtitleOverlay {
   private ui: Surface
   private box = element("div", "caption")
@@ -19,6 +25,7 @@ export class SubtitleOverlay {
   private stopped = new AbortController()
   private size = new ResizeObserver(() => this.place())
   private raf = 0
+  private units = [0, 0]
   constructor(
     private prefs: Preferences,
     private video?: HTMLVideoElement,
@@ -49,6 +56,7 @@ export class SubtitleOverlay {
       { signal },
     )
     if (video) this.size.observe(video)
+    this.size.observe(document.documentElement)
     this.place()
   }
   private layout = () => {
@@ -63,9 +71,18 @@ export class SubtitleOverlay {
     const rect = v?.isConnected ? v.getBoundingClientRect() : new DOMRect(0, 0, innerWidth, innerHeight)
     const { width, height, left, bottom, top } = rect
     const k = this.prefs.captionSize === "lg" ? 1.22 : this.prefs.captionSize === "sm" ? 0.82 : 1
-    const px = Math.round(Math.max(14, Math.min(width / 35, height / 17.8, 44)) * k)
-    const inset = Math.min(height * 0.25, Math.max(40, height * 0.105))
-    this.box.style.cssText = `left:${left + width * 0.5}px;bottom:${innerHeight - bottom + inset}px;max-width:${Math.max(60, width * 0.9)}px;font-size:${px}px`
+    let px = Math.round(Math.max(14, Math.min(width / 35, height / 17.8, 44)) * k)
+    const inset = Math.min(height * 0.255, Math.max(47, height * 0.105))
+    const maxWidth = Math.max(60, width * 0.9)
+    const maxHeight = Math.max(28, height * 0.54)
+    const estimate = () => {
+      const columns = Math.max(3, maxWidth / px - 1.25)
+      const rows = Math.ceil((this.units[0] * 0.8) / columns) * 0.8 + Math.ceil(this.units[1] / columns)
+      return px * (rows * 1.34 + 0.62)
+    }
+    while (px > 12 && estimate() > maxHeight * 0.83) px--
+    this.box.classList.toggle("long", estimate() > maxHeight * 0.82)
+    this.box.style.cssText = `left:${left + width * 0.5}px;bottom:${innerHeight - bottom + inset}px;max-width:${maxWidth}px;max-height:${maxHeight}px;font-size:${px}px`
     this.ctrl.style.top = Math.max(12, top + 12) + "px"
     this.ctrl.style.left = Math.max(12, left + 12) + "px"
   }
@@ -73,6 +90,8 @@ export class SubtitleOverlay {
     const from = this.prefs.display === "translated" && target ? "" : source
     const to = source === target && from ? "" : target
     if (this.original.textContent === from && this.translation.textContent === to) return
+    this.units = [widthOf(from), widthOf(to)]
+    this.box.scrollTop = 0
     this.original.textContent = from
     this.translation.textContent = to
     this.box.hidden = !from && !to

@@ -16,7 +16,7 @@ const report: Record<string, unknown> = {
   timestamp: new Date().toISOString(),
   browser: h.ctx.browser()?.version(),
   paragraphs: count,
-  bundle: statSync("dist/content.js").size,
+  bundle: statSync((process.env.EXTENSION_PATH || "dist") + "/content.js").size,
 }
 const session = await h.ctx.newCDPSession(page)
 await session.send("Performance.enable")

@@ -1,6 +1,6 @@
 import { label, languages, type Locale, type Preferences, themeName } from "../core/model"
 
-const paths = {
+export const paths = {
   parallel: "M8 4H3v13m13 3h5V7M8 9h8m-8 6h5",
   translate: "M3 5h12M9 2v3M5 8c1.8 4.4 5.4 7.4 8.5 8.2M13 5c-.8 5-4 9-10 12m9 4 4.5-11L21 21m-7-4h5",
   settings:
@@ -100,7 +100,11 @@ export function pick(value: string, options: Choice[], label: string, onChange?:
 }
 export function langOptions(locale: Locale, auto: boolean): Choice[] {
   const ids = Object.keys(languages) as Array<keyof typeof languages>
-  const options: Choice[] = ids.map((id) => [id, label(id, locale)])
+  const options: Choice[] = ids.map((id) => {
+    if (locale === "en" && id === "zh-CN") return [id, "Chinese (CN)"]
+    if (locale === "en" && id === "zh-TW") return [id, "Chinese (TW)"]
+    return [id, label(id, locale)]
+  })
   if (auto) options.unshift(["auto", label("auto", locale)])
   return options
 }

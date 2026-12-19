@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>试读 · Rove Translate</title>
+    <link rel="icon" href="/logo.png" />
+    <link rel="stylesheet" href="/ui.css" />
+    <link rel="stylesheet" href="/demo.css" />
+  </head>
+  <body>
+    <header translate="no">
+      <div class="brand">
+        <span class="mark"><span class="bracket">[ </span>rove<span class="bracket"> ]</span></span
+        ><span class="product">translate</span>
+      </div>
+      <nav aria-label="试用场景" class="segment">
+        <button data-tab="read" aria-pressed="true">网页</button>
+        <button data-tab="input" aria-pressed="false">输入框</button>
+        <button data-tab="pdf" aria-pressed="false">PDF</button>
+        <button data-tab="video" aria-pressed="false">视频</button>
+      </nav>
+      <button id="open" class="primary">
+        打开扩展
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="1.33"
+          aria-hidden="true"
+        >
+          <path d="M4 12 12 4M4 4H12V12" />
+        </svg>
+      </button>
+    </header>
+    <div id="guide" role="status" translate="no"></div>
+    <main>
+      <section data-page="read" class="reading">
+        <article lang="en">
+          <div class="station" translate="no">
+            <span>FIELD NOTES&nbsp; / &nbsp;01</span><time>06:14 AM</time>
+          </div>
+          <h1>The morning train</h1>
+          <figure>
+            <img
+              src="/poster.png"
+              width="1280"
+              height="720"
+              alt="A red train crossing a river between wooded hills."
+            />
+          </figure>
+          <p>We left the station just before sunrise. A thin line of mist still hung above the river.</p>
+          <p>
+            At the first bend, a heron lifted from the reeds. We watched its shadow slip across the water
+            until the train pulled ahead.
+          </p>
+          <h2>Along the river</h2>
+          <p>
+            All the windows were open. From our carriage, the old road looked like a silver thread running
+            between the hills.
+          </p>
+          <p>
+            By the time we reached the next station, the mountains were behind us. Someone down the aisle had
+            started making coffee.
+          </p>
+        </article>
+      </section>
+      <section data-page="input" class="center" translate="no" hidden>
+        <div class="letter">
+          <div class="station"><span>FIELD NOTES&nbsp; / &nbsp;02</span><time>07:32 AM</time></div>
+          <h1>Postcard home</h1>
+          <div class="writing">
+            <img src="/poster.png" alt="" class="stamp" />
+            <label for="message">写给朋友</label>
+            <textarea rows="5" id="message" spellcheck="false">
+我明天一早坐火车去河边。我们在站台上见。</textarea>
+            <div class="foot">
+              <button id="reset" class="quiet">恢复例句</button><span>按 <kbd>⌘ Z</kbd> 撤销</span>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section data-page="pdf" class="center" translate="no" hidden>
+        <div class="pdf-offer">
+          <div class="station"><span>FIELD NOTES&nbsp; / &nbsp;03</span><span>PDF · 2 页</span></div>
+          <h1>Notes from the railway</h1>
+          <img src="/poster.png" alt="" class="wide" />
+          <div class="file-bar">
+            <span class="mono">field-notes.pdf</span><button id="pdf" class="primary">打开样例 PDF</button>
+          </div>
+        </div>
+      </section>
+      <section data-page="video" class="cinema" translate="no" hidden>
+        <div class="film-head">
+          <span class="mono">FIELD NOTES&nbsp; / &nbsp;04</span>
+          <div class="segment" role="group" aria-label="原片字幕">
+            <button id="cc" aria-pressed="true">有字幕</button
+            ><button id="speech" aria-pressed="false">无字幕</button>
+          </div>
+        </div>
+        <video preload="metadata" controls playsinline poster="/poster.png" src="/journey.webm">
+          <track default kind="subtitles" src="/captions.vtt" srclang="en" label="English" />
+        </video>
+        <div class="film-foot"><span>The morning train</span><span class="mono">00:26</span></div>
+      </section>
+    </main>
+    <script src="/demo.js" type="module"></script>
+  </body>
+</html>

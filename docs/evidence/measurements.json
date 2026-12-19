@@ -1,0 +1,247 @@
+{
+  "package": {
+    "bytes": 2576717,
+    "sha256": "d360405bf96130c1ee5dcdc9061f9963c1ad6edc6041f1bc8e244974b03f6d95"
+  },
+  "syntheticScroll": {
+    "before": {
+      "chrome": "159.0.8154.108",
+      "paragraphs": 10000,
+      "bootBytes": 42922,
+      "samples": [
+        {
+          "firstMS": 72,
+          "restoreMS": 63,
+          "initialTexts": 32,
+          "submittedTexts": 241,
+          "requests": 82,
+          "layoutsAtEndOfScroll": 78,
+          "frameP95MS": 18.5,
+          "framesOver50MS": 0,
+          "jsHeapAtEndOfScrollBytes": 3596964,
+          "longTasks": 0
+        },
+        {
+          "firstMS": 73,
+          "restoreMS": 50,
+          "initialTexts": 32,
+          "submittedTexts": 240,
+          "requests": 82,
+          "layoutsAtEndOfScroll": 78,
+          "frameP95MS": 17.2,
+          "framesOver50MS": 0,
+          "jsHeapAtEndOfScrollBytes": 3764496,
+          "longTasks": 0
+        },
+        {
+          "firstMS": 79,
+          "restoreMS": 50,
+          "initialTexts": 32,
+          "submittedTexts": 241,
+          "requests": 77,
+          "layoutsAtEndOfScroll": 72,
+          "frameP95MS": 17.2,
+          "framesOver50MS": 0,
+          "jsHeapAtEndOfScrollBytes": 3760028,
+          "longTasks": 0
+        },
+        {
+          "firstMS": 77,
+          "restoreMS": 49,
+          "initialTexts": 32,
+          "submittedTexts": 241,
+          "requests": 76,
+          "layoutsAtEndOfScroll": 71,
+          "frameP95MS": 18.1,
+          "framesOver50MS": 0,
+          "jsHeapAtEndOfScrollBytes": 3759396,
+          "longTasks": 0
+        },
+        {
+          "firstMS": 80,
+          "restoreMS": 52,
+          "initialTexts": 32,
+          "submittedTexts": 241,
+          "requests": 77,
+          "layoutsAtEndOfScroll": 72,
+          "frameP95MS": 18.5,
+          "framesOver50MS": 0,
+          "jsHeapAtEndOfScrollBytes": 3759036,
+          "longTasks": 0
+        }
+      ],
+      "medians": {
+        "firstMS": 77,
+        "restoreMS": 50,
+        "initialTexts": 32,
+        "submittedTexts": 241,
+        "requests": 77,
+        "layoutsAtEndOfScroll": 72,
+        "frameP95MS": 18.1,
+        "framesOver50MS": 0,
+        "jsHeapAtEndOfScrollBytes": 3759396,
+        "longTasks": 0
+      }
+    },
+    "after": {
+      "chrome": "159.0.8154.108",
+      "paragraphs": 10000,
+      "bootBytes": 2717,
+      "samples": [
+        {
+          "firstMS": 71,
+          "restoreMS": 49,
+          "initialTexts": 30,
+          "submittedTexts": 52,
+          "requests": 8,
+          "layoutsAtEndOfScroll": 4,
+          "frameP95MS": 18,
+          "framesOver50MS": 0,
+          "jsHeapAtEndOfScrollBytes": 3168692,
+          "longTasks": 0
+        },
+        {
+          "firstMS": 72,
+          "restoreMS": 48,
+          "initialTexts": 30,
+          "submittedTexts": 52,
+          "requests": 8,
+          "layoutsAtEndOfScroll": 4,
+          "frameP95MS": 18.4,
+          "framesOver50MS": 0,
+          "jsHeapAtEndOfScrollBytes": 3007692,
+          "longTasks": 0
+        },
+        {
+          "firstMS": 75,
+          "restoreMS": 45,
+          "initialTexts": 30,
+          "submittedTexts": 52,
+          "requests": 8,
+          "layoutsAtEndOfScroll": 4,
+          "frameP95MS": 17.2,
+          "framesOver50MS": 0,
+          "jsHeapAtEndOfScrollBytes": 3007764,
+          "longTasks": 0
+        },
+        {
+          "firstMS": 72,
+          "restoreMS": 47,
+          "initialTexts": 30,
+          "submittedTexts": 52,
+          "requests": 8,
+          "layoutsAtEndOfScroll": 4,
+          "frameP95MS": 17.2,
+          "framesOver50MS": 0,
+          "jsHeapAtEndOfScrollBytes": 3169068,
+          "longTasks": 0
+        },
+        {
+          "firstMS": 77,
+          "restoreMS": 43,
+          "initialTexts": 30,
+          "submittedTexts": 52,
+          "requests": 8,
+          "layoutsAtEndOfScroll": 4,
+          "frameP95MS": 16.8,
+          "framesOver50MS": 0,
+          "jsHeapAtEndOfScrollBytes": 3168692,
+          "longTasks": 0
+        }
+      ],
+      "medians": {
+        "firstMS": 72,
+        "restoreMS": 47,
+        "initialTexts": 30,
+        "submittedTexts": 52,
+        "requests": 8,
+        "layoutsAtEndOfScroll": 4,
+        "frameP95MS": 17.2,
+        "framesOver50MS": 0,
+        "jsHeapAtEndOfScrollBytes": 3168692,
+        "longTasks": 0
+      }
+    }
+  },
+  "repeatedToggles": {
+    "browser": "159.0.8154.108",
+    "count": 150,
+    "after10": {
+      "round": 10,
+      "jsKB": 2711,
+      "nodes": 237,
+      "listeners": 31,
+      "api": 3
+    },
+    "last": {
+      "round": 150,
+      "jsKB": 2852,
+      "nodes": 237,
+      "listeners": 31,
+      "api": 3
+    },
+    "errors": 0
+  },
+  "realEndpoints": {
+    "sample": {
+      "browser": "159.0.8154.108",
+      "date": "2026-12-19T10:35:23.721Z",
+      "configuredModel": "auto/gpt-6-luna",
+      "pageMS": 3323,
+      "pageBlocks": 6,
+      "inputMS": 1290,
+      "pdfMS": 2825,
+      "pdfBlocks": 10,
+      "nativeMS": 2912
+    },
+    "noCC": {
+      "browser": "159.0.8154.108",
+      "clipSeconds": 26.008,
+      "timeFromPlayMS": [
+        5728,
+        10528,
+        14681,
+        20660,
+        26115
+      ],
+      "firstTranscriptMS": 4558,
+      "cleanStop": true
+    },
+    "youTube": {
+      "browser": "159.0.8154.108",
+      "duration": 19.021,
+      "tracks": 0,
+      "firstTranscriptMS": 5173,
+      "pairTimesMS": [
+        6750,
+        10294
+      ],
+      "cleanStop": true
+    }
+  },
+  "endurance": {
+    "endurance-first": {
+      "from": "2026-12-19T10:26:30.822Z",
+      "to": "2026-12-19T10:59:39.208Z",
+      "browser": "149.0.7827.55",
+      "durationMS": 1989488,
+      "errors": 0,
+      "cycles": 40,
+      "idleMS": 43000,
+      "extraRequestsWhileIdle": 0,
+      "maxBitmaps": 6,
+      "jsHeapKB": [
+        2783,
+        2990
+      ],
+      "nodes": [
+        1480,
+        1492
+      ],
+      "eventListeners": [
+        31,
+        31
+      ]
+    }
+  }
+}

@@ -19,7 +19,7 @@ test("PDF viewed in the browser opens directly as a bilingual document", async (
     await h.goto("/field-notes.pdf")
     const popup = await h.open()
     await expect(popup.locator(".translate-action")).toContainText("对照翻译 PDF")
-    const target = h.ctx.waitForEvent("page", (p) => p.url().includes("pdf.html"))
+    const target = h.ctx.waitForEvent("page")
     await popup.locator(".translate-action").click()
     const viewer = await target
     await expect(viewer.locator('[data-n="1"] .right')).toContainText("清晨的列车")
@@ -98,6 +98,28 @@ test("switch translation target and retry a failed PDF page without reopening th
     await expect(v.locator('[data-n="1"] .right')).toContainText("清晨的列车")
     await v.getByLabel("译文语言").selectOption("ja")
     await expect(v.locator('[data-n="1"] .right [lang=ja]').first()).toBeVisible()
+  } finally {
+    await h.close()
+  }
+})
+test("scanned pages require a separate action and only send a single page image", async () => {
+  const h = await rig()
+  try {
+    await configure(await h.open(), h.host.origin + "/v1")
+    const { scannedPDF } = await import("./raster")
+    const v = await load(h, await scannedPDF(h.page))
+    await expect(v.locator(".scan-prompt")).toContainText(new URL(h.host.origin).host)
+    expect(h.host.calls).toHaveLength(0)
+    await v.getByRole("button", { name: "识别并翻译本页" }).click()
+    await expect(v.locator(".scan-reading")).toContainText("清晨的列车")
+    expect(h.host.calls).toHaveLength(1)
+    expect(h.host.calls[0].length).toBeGreaterThan(1000)
+    await v.locator(".scan-reading p").first().click()
+    await expect(v.locator("dialog")).toContainText("The morning train")
+    await v.keyboard.press("Escape")
+    await v.getByRole("button", { name: "放大" }).click()
+    await expect(v.locator(".scan-reading")).toContainText("清晨的列车")
+    expect(h.host.calls).toHaveLength(1)
   } finally {
     await h.close()
   }

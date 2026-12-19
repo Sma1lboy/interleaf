@@ -48,15 +48,27 @@ export async function server(voice = false) {
       for await (const c of req) chunks.push(c)
       const content = Buffer.concat(chunks)
       let texts: string[] = []
+      let image = false
       if (!path.endsWith("transcriptions")) {
         const data = JSON.parse(content.toString())
-        texts =
-          data.text_list ?? (data.text ? [data.text] : JSON.parse(data.input ?? data.messages.at(-1).content))
+        const prompt = data.input ?? data.messages?.at(-1)?.content
+        image = Array.isArray(prompt)
+        if (!image) texts = data.text_list ?? (data.text ? [data.text] : JSON.parse(prompt))
       }
       calls.push({ path, texts, auth: req.headers.authorization, time: Date.now(), length: content.length })
       if (state.delay) await new Promise((r) => setTimeout(r, state.delay))
       const strings = texts.map(state.custom ?? translate)
-      const output = state.format === "invalid" ? "[]" : JSON.stringify(strings)
+      const output =
+        state.format === "invalid"
+          ? "[]"
+          : JSON.stringify(
+              image
+                ? [
+                    ["The morning train", "清晨的列车"],
+                    ["All the windows were open.", "所有的窗户都开着。"],
+                  ]
+                : strings,
+            )
       res.statusCode = state.status
       if (path.endsWith("transcriptions"))
         return response(
@@ -100,7 +112,13 @@ export async function server(voice = false) {
       return response(res, video, "video/webm")
     }
     if (path === "/captions.vtt") return response(res, vtt, "text/vtt")
-    if (path === "/field-notes.pdf") return response(res, pdf, "application/pdf")
+    if (path === "/field-notes.pdf" || path === "/pdf/article-1" || path === "/pdf")
+      return response(res, pdf, "application/pdf")
+    if (path === "/locked")
+      res.setHeader(
+        "Content-Security-Policy",
+        "default-src 'self'; script-src 'none'; style-src 'self'; object-src 'none'; require-trusted-types-for 'script'",
+      )
     const body =
       pages.get(path) ??
       (path === "/input"
@@ -140,6 +158,7 @@ export async function browser(size = { width: 1240, height: 820 }) {
   const path = resolve(process.env.EXTENSION_PATH || "dist")
   const ctx = await chromium.launchPersistentContext("", {
     channel: "chromium",
+    executablePath: process.env.CFT_BIN || undefined,
     headless: true,
     viewport: null,
     locale: "zh-CN",
@@ -168,7 +187,7 @@ export async function browser(size = { width: 1240, height: 820 }) {
 export async function popup(ctx: BrowserContext, worker: Worker, target: Page) {
   const old = ctx.pages().find((p) => p.url().endsWith("/popup.html") && !p.isClosed())
   if (old) return old
-  const getting = ctx.waitForEvent("page", (p) => p.url().endsWith("/popup.html"))
+  const getting = ctx.waitForEvent("page")
   const cdp = await ctx.browser()!.newBrowserCDPSession()
   const { targetInfos } = await cdp.send("Target.getTargets", { filter: [{ type: "tab" }] })
   const id = new URL(worker.url()).hostname
@@ -180,6 +199,7 @@ export async function popup(ctx: BrowserContext, worker: Worker, target: Page) {
     await cdp.detach()
   }
   const page = await getting
+  await page.waitForURL("**/popup.html")
   await page.locator(".header").waitFor()
   await page.evaluate(() => document.fonts.ready)
   return page

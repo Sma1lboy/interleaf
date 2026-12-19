@@ -1,3 +1,4 @@
+import { scanPage, type ScanTarget } from "./scans"
 import type { PDFDocumentProxy } from "pdfjs-dist"
 import { translateText } from "../core/bridge"
 import { explain, codeOf } from "../core/errors"
@@ -52,14 +53,13 @@ function palette(canvas: HTMLCanvasElement) {
     return { background: `rgb(${r} ${g} ${b})`, color }
   }
 }
-type SheetArgs = {
+type SheetArgs = ScanTarget & {
   doc: PDFDocumentProxy
   number: number
   canvasWidth: number
   parent: HTMLElement
   signal: AbortSignal
   prefs: Preferences
-  ready: boolean
   openSettings: () => void
   retry: () => void
   show: (block: string, text: string) => void
@@ -210,12 +210,17 @@ export async function mountSheet(args: SheetArgs) {
   const indices = blocks
     .map((_, i) => i)
     .filter((i) => translateBlock(blocks[i]) && !isTarget(blocks[i].text, prefs))
-  if (!args.ready) {
+  if (!args.service) {
     progress.append(button(tr("先设置翻译接口", "Set up translation"), "link", args.openSettings))
     return
   }
   if (!indices.length) {
-    progress.textContent = blocks.length
+    const hasText = blocks.some((block) => /\p{L}{2}/u.test(block.text))
+    if (!hasText && args.service.protocol === "chat") {
+      scanPage(args, original, right, progress)
+      return
+    }
+    progress.textContent = hasText
       ? tr("本页无需翻译", "Nothing to translate")
       : tr("此页没有可提取的文字", "No extractable text on this page")
     return

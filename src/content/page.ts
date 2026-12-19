@@ -1,12 +1,23 @@
 import { translateText } from "../core/bridge"
 import { codeOf } from "../core/errors"
 import type { Preferences } from "../core/model"
-import { candidates, insideIgnored, ownerOf, own, paragraphs, Rendered, type Paragraph } from "./paragraphs"
+import {
+  candidates,
+  readingScope,
+  inReadingScope,
+  insideIgnored,
+  ownerOf,
+  own,
+  paragraphs,
+  Rendered,
+  type Paragraph,
+} from "./paragraphs"
 
 interface Unit {
   owner: HTMLElement
   abort?: AbortController
   output?: Rendered[]
+  waiting?: Paragraph[]
   errors: number
   parsed: boolean
 }
@@ -19,10 +30,32 @@ const ignore = (n: Node) => n instanceof Element && n.hasAttribute(own)
 const idle = (fn: () => void) => requestIdleCallback(fn, { timeout: 90 })
 const attributes = ["hidden", "aria-hidden", "translate", "contenteditable", "inert"]
 const inputBudget = 5
-const maxOutstanding = 28
+const maxOutstanding = 32
+// A single <div> can contain an entire chapter separated only by line breaks.
+function nearby(groups: Paragraph[], limit: number) {
+  const range = document.createRange()
+  const box = (i: number) => {
+    const row = groups[i].nodes
+    range.setStartBefore(row[0])
+    range.setEndAfter(row[row.length - 1])
+    return range.getBoundingClientRect()
+  }
+  let start = 0,
+    hi = groups.length
+  while (start < hi) {
+    const mid = (start + hi) >>> 1
+    if (box(mid).bottom < -innerHeight * 0.36) start = mid + 1
+    else hi = mid
+  }
+  let count = 0
+  while (count < limit && start + count < groups.length && box(start + count).top < innerHeight * 1.82)
+    count++
+  return groups.splice(start, count)
+}
 export class PageReader {
+  private scope = readingScope()
   private records = new Map<HTMLElement, Unit>()
-  private roots = new Set<Document | ShadowRoot>()
+  private roots = new WeakSet<Document | ShadowRoot>()
   private scanRoots = new Set<Node>()
   private iterator?: Generator<HTMLElement | null>
   private idleTask = 0
@@ -32,6 +65,7 @@ export class PageReader {
   private changesTimer?: ReturnType<typeof setTimeout>
   private workTimer?: ReturnType<typeof setTimeout>
   private queue = new Set<Unit>()
+  private chapters = new Set<Unit>()
   private renderList: Result[] = []
   private frame = 0
   private running = 0
@@ -62,7 +96,11 @@ export class PageReader {
   ) {
     this.lastY = scrollY
     document.addEventListener("scroll", this.scroll, { capture: true, passive: true })
+    window.addEventListener("resize", this.refreshChapters, { passive: true })
     this.observe(document)
+    // Register the first visible blocks before the next paint, then resume scanning at idle.
+    cancelIdleCallback(this.idleTask)
+    this.step()
   }
   get state() {
     return {
@@ -79,6 +117,12 @@ export class PageReader {
     if (dt < 110 && Math.abs(y - this.lastY) > Math.max(24, dt * 1.5)) this.fastUntil = now + 100
     this.lastScroll = now
     this.lastY = y
+    this.refreshChapters()
+  }
+  private refreshChapters = () => {
+    if (!this.chapters.size) return
+    for (const unit of this.chapters) this.queue.add(unit)
+    this.schedule(20)
   }
   private observe = (root: Document | ShadowRoot) => {
     if (this.roots.has(root)) return
@@ -147,12 +191,27 @@ export class PageReader {
       }
       this.queue.delete(unit)
       if (!unit.owner.isConnected || unit.abort?.signal.aborted) continue
-      unit.parsed = true
-      this.visibility.unobserve(unit.owner)
-      const blocks = paragraphs(unit.owner, this.prefs)
-      if (!blocks.length) continue
-      unit.abort = new AbortController()
-      for (const block of blocks) void this.translate(block, unit, unit.abort.signal)
+      if (!unit.parsed) {
+        unit.parsed = true
+        this.visibility.unobserve(unit.owner)
+        if (!inReadingScope(unit.owner, this.scope)) continue
+        const blocks = paragraphs(unit.owner, this.prefs)
+        if (!blocks.length) continue
+        unit.abort = new AbortController()
+        unit.waiting = blocks
+        if (blocks.length > 12 && unit.owner.getBoundingClientRect().height > innerHeight * 1.5)
+          this.chapters.add(unit)
+      }
+      if (!unit.waiting?.length || !unit.abort) continue
+      const capacity = maxOutstanding - this.running
+      const ready = this.chapters.has(unit)
+        ? nearby(unit.waiting, capacity)
+        : unit.waiting.splice(0, capacity)
+      for (const block of ready) void this.translate(block, unit, unit.abort.signal)
+      if (!unit.waiting.length) {
+        this.chapters.delete(unit)
+        unit.waiting = undefined
+      } else if (ready.length === capacity) this.queue.add(unit)
     }
   }
   private async translate(block: Paragraph, unit: Unit, signal: AbortSignal) {
@@ -230,6 +289,7 @@ export class PageReader {
   private discard(unit: Unit) {
     unit.abort?.abort()
     this.queue.delete(unit)
+    this.chapters.delete(unit)
     this.visibility.unobserve(unit.owner)
     this.records.delete(unit.owner)
     this.done -= unit.output?.length ?? 0
@@ -284,6 +344,7 @@ export class PageReader {
   stop() {
     this.active = false
     document.removeEventListener("scroll", this.scroll, true)
+    window.removeEventListener("resize", this.refreshChapters)
     this.observer.disconnect()
     this.visibility.disconnect()
     cancelIdleCallback(this.idleTask)
@@ -298,7 +359,7 @@ export class PageReader {
     this.dirty.clear()
     this.detached.clear()
     this.changedSubtrees.clear()
-    this.roots.clear()
+    this.chapters.clear()
     this.scanRoots.clear()
   }
 }

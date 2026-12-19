@@ -111,3 +111,49 @@ test("space keystrokes synthesized by a website and private input types cannot s
     await h.close()
   }
 })
+
+test("rich editors keep existing mentions and formatting outside the cursor text", async () => {
+  const h = await rig("/input")
+  try {
+    await configure(await h.open(), h.host.origin + "/v1")
+    const field = h.page.locator(".editable")
+    await field.evaluate((node) => {
+      node.innerHTML =
+        '<strong>Earlier</strong> <span contenteditable="false" data-mention="1">@Reviewer</span> 明天见。'
+      const range = document.createRange()
+      range.selectNodeContents(node)
+      range.collapse(false)
+      node.focus()
+      const sel = getSelection()!
+      sel.removeAllRanges()
+      sel.addRange(range)
+    })
+    await press(field)
+    await expect(field).toContainText("See you tomorrow.")
+    await expect(field.locator("strong")).toHaveText("Earlier")
+    await expect(field.locator("[data-mention]")).toHaveText("@Reviewer")
+    expect(h.host.calls.flatMap((c) => c.texts)).toEqual(["明天见。"])
+  } finally {
+    await h.close()
+  }
+})
+
+test("a plain textarea inside an open shadow root translates without modifying surrounding content", async () => {
+  const h = await rig("/input")
+  try {
+    await configure(await h.open(), h.host.origin + "/v1")
+    await h.page.evaluate(() => {
+      const root = document.createElement("section")
+      root.id = "component"
+      root.attachShadow({ mode: "open" }).innerHTML = "<textarea></textarea>"
+      document.body.prepend(root)
+    })
+    const field = h.page.locator("#component textarea")
+    await field.fill("  Good morning.")
+    await press(field)
+    await expect(field).toHaveValue("  早上好。")
+    expect(h.host.calls.flatMap((c) => c.texts)).toEqual(["Good morning."])
+  } finally {
+    await h.close()
+  }
+})

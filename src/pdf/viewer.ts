@@ -5,6 +5,7 @@ import {
   type PDFDocumentLoadingTask,
   type PDFDocumentProxy,
 } from "pdfjs-dist"
+import type { ScanBlock } from "./scans"
 import { send } from "../core/bridge"
 import { explain, fail } from "../core/errors"
 import { localize, type Settings, type Language } from "../core/model"
@@ -49,6 +50,7 @@ let pageInput: HTMLInputElement
 let percent: HTMLButtonElement
 let pane = "translated"
 let target = info.prefs.to
+const scans = new Map<number, ScanBlock[]>()
 
 function openSettings() {
   void chrome.runtime.openOptionsPage()
@@ -141,8 +143,8 @@ function empty(message?: string) {
     "p",
     "hint file-privacy",
     tr(
-      "PDF 在浏览器内解析，仅将要翻译的文字发往你的接口。",
-      "PDFs are read locally. Only the text to translate goes to your API.",
+      "PDF 在浏览器内解析。默认只发送要翻译的文字，识别扫描页需单独操作。",
+      "PDFs are read locally. Sending a scanned page image is opt-in.",
     ),
   )
   viewer.replaceChildren(group, footer)
@@ -206,6 +208,7 @@ function password(update: (value: string) => void, reason: number) {
   input.focus()
 }
 function clearSheets() {
+  scans.clear()
   tracker?.disconnect()
   for (const abort of mounts.values()) abort.abort()
   mounts.clear()
@@ -237,9 +240,12 @@ function mount(n: number) {
     to: target,
     from: target === info.prefs.from ? ("auto" as const) : info.prefs.from,
   }
-  const retry = () => {
-    unmount(n)
-    mount(n)
+  const retry = async () => {
+    await send({ kind: "retry" }).catch(() => {})
+    if (!abort.signal.aborted) {
+      unmount(n)
+      mount(n)
+    }
   }
   void mountSheet({
     doc,
@@ -248,7 +254,8 @@ function mount(n: number) {
     parent,
     signal: abort.signal,
     prefs,
-    ready: !!info.service,
+    service: info.service,
+    scans,
     retry,
     openSettings,
     show: inspect,

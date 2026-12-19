@@ -49,60 +49,104 @@ test("find a player in a cross-origin frame and translate there", async () => {
     await h.close()
   }
 })
-test("local subtitle import responds to seeks, gaps, fullscreen and stop", async () => {
-  const h = await rig("/watch?kind=bare")
-  try {
-    const p = await h.open()
-    await configure(p, h.host.origin + "/v1")
-    await p.getByRole("button", { name: "视频字幕", exact: true }).click()
-    const file = p.locator('input[type="file"]')
-    await file.setInputFiles({
-      name: "test.srt",
-      mimeType: "text/plain",
-      buffer: Buffer.from("nothing here"),
-    })
-    await expect(p.getByRole("alert")).toContainText("WebVTT")
-    await file.setInputFiles({
-      name: "captions.srt",
-      mimeType: "text/plain",
-      buffer: Buffer.from(
-        "1\r\n00:00:00,000 --> 00:00:01,000\r\nAll the windows were open.\r\n\r\n2\r\n00:00:03,000 --> 00:00:05,000\r\nThe last light fades.\r\n",
-      ),
-    })
-    await expect(p.locator(".tools")).toContainText("captions.srt")
-    const screen = await visible(h.page)
-    await expect.poll(screen).toContain("所有的窗户都开着。")
-    const seek = async (t: number) =>
-      h.page.locator("video").evaluate((v, t) => {
-        ;(v as HTMLVideoElement).currentTime = t
-      }, t)
-    await seek(2)
-    await expect.poll(screen).not.toContain("所有的窗户都开着。")
-    await seek(3.5)
-    await expect.poll(screen).toContain("最后一缕光渐渐消失。")
-    await h.page.locator(".player").evaluate((el) => el.requestFullscreen())
-    await expect.poll(screen).toContain("最后一缕光渐渐消失。")
-    await shot(h.page, "fullscreen")
-    await h.page.evaluate(() => document.exitFullscreen())
-    await h.page.locator("video").evaluate((el) => el.requestFullscreen())
-    await expect(h.page.locator("html > [data-rove-translate=ui]:popover-open")).toHaveCount(1)
-    // Native fullscreen trims the accessibility tree to the video, even for overlays painted above it.
-    const session = await h.ctx.newCDPSession(h.page)
-    const visibleText = async () => {
-      const snapshot = await session.send("DOMSnapshot.captureSnapshot", { computedStyles: ["visibility"] })
-      const { layout } = snapshot.documents[0]
-      return layout.text.map((i) => snapshot.strings[i]).join(" ")
-    }
-    await expect.poll(visibleText).toContain("最后一缕光渐渐消失。")
-    await session.detach()
-    await shot(h.page, "fullscreen-native")
-    await h.page.evaluate(() => document.exitFullscreen())
-    await p.getByRole("switch", { name: "视频字幕" }).click()
-    await expect.poll(screen).not.toContain("最后一缕光渐渐消失。")
-  } finally {
-    await h.close()
-  }
-})
+for (const native of [false, true])
+  test(
+    "local subtitle import responds to seeks, gaps, fullscreen and stop · " + (native ? "video" : "player"),
+    async () => {
+      const h = await rig("/watch?kind=bare")
+      try {
+        const p = await h.open()
+        await configure(p, h.host.origin + "/v1")
+        await p.getByRole("button", { name: "视频字幕", exact: true }).click()
+        const file = p.locator('input[type="file"]')
+        await file.setInputFiles({
+          name: "test.srt",
+          mimeType: "text/plain",
+          buffer: Buffer.from("nothing here"),
+        })
+        await expect(p.getByRole("alert")).toContainText("WebVTT")
+        await file.setInputFiles({
+          name: "captions.srt",
+          mimeType: "text/plain",
+          buffer: Buffer.from(
+            "1\r\n00:00:00,000 --> 00:00:01,000\r\nAll the windows were open.\r\n\r\n2\r\n00:00:03,000 --> 00:00:05,000\r\nThe last light fades.\r\n",
+          ),
+        })
+        await expect(p.locator(".tools")).toContainText("captions.srt")
+        const screen = await visible(h.page)
+        await expect.poll(screen).toContain("所有的窗户都开着。")
+        const seek = async (t: number) =>
+          h.page.locator("video").evaluate((v, t) => {
+            ;(v as HTMLVideoElement).currentTime = t
+          }, t)
+        await seek(2)
+        await expect.poll(screen).not.toContain("所有的窗户都开着。")
+        await seek(3.5)
+        await expect.poll(screen).toContain("最后一缕光渐渐消失。")
+        await p.close()
+        await h.page.bringToFront()
+        // Headless macOS Chrome 159 denies this even in a plain context. Grant it only to this local test origin.
+        if (Number(h.ctx.browser()!.version().split(".")[0]) >= 159) {
+          const chrome = await h.ctx.browser()!.newBrowserCDPSession()
+          await chrome.send("Browser.setPermission", {
+            permission: { name: "fullscreen", allowWithoutGesture: true },
+            setting: "granted",
+            origin: h.host.origin,
+          })
+          h.page.once("close", () => {
+            void chrome.detach().catch(() => {})
+          })
+        }
+        const full = async (selector: string) => {
+          await h.page.evaluate((s) => {
+            const button = document.createElement("button")
+            button.id = "go-full"
+            button.textContent = "Fullscreen"
+            button.onclick = () => {
+              void document.querySelector(s)!.requestFullscreen()
+              button.remove()
+            }
+            document.body.prepend(button)
+          }, selector)
+          await h.page.locator("#go-full").click()
+          await h.page.waitForFunction(
+            (s) => document.fullscreenElement === document.querySelector(s),
+            selector,
+          )
+        }
+        if (!native) {
+          await full(".player")
+          await expect.poll(screen).toContain("最后一缕光渐渐消失。")
+          await shot(h.page, "fullscreen")
+        } else {
+          await full("video")
+          await expect(h.page.locator("html > [data-rove-translate=ui]:popover-open")).toHaveCount(1)
+          // Native fullscreen trims the accessibility tree to the video, even for overlays painted above it.
+          const session = await h.ctx.newCDPSession(h.page)
+          const visibleText = async () => {
+            const snapshot = await session.send("DOMSnapshot.captureSnapshot", {
+              computedStyles: ["visibility"],
+            })
+            const { layout } = snapshot.documents[0]
+            return layout.text.map((i) => snapshot.strings[i]).join(" ")
+          }
+          await expect.poll(visibleText).toContain("最后一缕光渐渐消失。")
+          await session.detach()
+          await shot(h.page, "fullscreen-native")
+        }
+        await h.page.evaluate(() => document.exitFullscreen())
+        const reopened = await h.open()
+        await expect(reopened.getByRole("switch", { name: "视频字幕" })).toHaveAttribute(
+          "aria-checked",
+          "true",
+        )
+        await reopened.getByRole("switch", { name: "视频字幕" }).click()
+        await expect.poll(screen).not.toContain("最后一缕光渐渐消失。")
+      } finally {
+        await h.close()
+      }
+    },
+  )
 test("a delayed answer must not cover the next timestamp", async () => {
   const h = await rig("/watch?kind=native")
   try {
@@ -162,6 +206,147 @@ test("a SPA video replacement can change from cue tracks to DOM subtitles", asyn
     }, watchHTML("youtube"))
     await expect.poll(screen).toContain("所有的窗户都开着。")
     await expect.poll(screen).not.toContain("空气里有了春天的气息。")
+  } finally {
+    await h.close()
+  }
+})
+test("timed transcript in the parent is synchronized with an embedded player", async () => {
+  const h = await rig()
+  try {
+    h.host.pages.set(
+      "/hosted",
+      `<!doctype html><main data-video-player>
+    <iframe width="760" height="560" src="${h.host.origin.replace("127.0.0.1", "localhost")}/watch?kind=bare"></iframe>
+    <div hidden><span data-cue data-start="0" data-end="1">Spring is in the air.</span>
+    <span data-cue data-start="1" data-end="3">A new season begins.</span></div>
+  </main>`,
+    )
+    await h.goto("/hosted")
+    await h.page.frameLocator("iframe").locator("video").waitFor()
+    const p = await h.open()
+    await configure(p, h.host.origin + "/v1")
+    await p.getByRole("switch", { name: "视频字幕" }).click()
+    await expect(p.locator(".tools")).toContainText("CC")
+    await expect.poll(() => h.host.calls.flatMap((c) => c.texts)).toContain("A new season begins.")
+    expect(h.host.calls.flatMap((c) => c.texts)).toContain("Spring is in the air.")
+    await p.getByRole("switch", { name: "视频字幕" }).click()
+    await expect(p.getByRole("switch", { name: "视频字幕" })).toHaveAttribute("aria-checked", "false")
+  } finally {
+    await h.close()
+  }
+})
+
+test("a user's new track remains selected after captions stop", async () => {
+  const h = await rig("/watch?kind=bare")
+  try {
+    const v = h.page.locator("video")
+    await v.evaluate((video: HTMLVideoElement) => {
+      const english = video.addTextTrack("subtitles", "English", "en")
+      const second = video.addTextTrack("subtitles", "French", "fr")
+      english.mode = "showing"
+      english.addCue(new VTTCue(0, 4, "Good morning."))
+      second.mode = "disabled"
+      second.addCue(new VTTCue(0, 4, "Bonjour à tous."))
+    })
+    const p = await h.open()
+    await configure(p, h.host.origin + "/v1")
+    await p.getByRole("switch", { name: "视频字幕" }).click()
+    const screen = await visible(h.page)
+    await expect.poll(screen).toContain("早上好。")
+    await v.evaluate((video: HTMLVideoElement) => {
+      video.textTracks[1].mode = "showing"
+    })
+    await expect.poll(screen).toContain("Bonjour à tous.")
+    await expect.poll(screen).not.toContain("早上好。")
+    await p.getByRole("switch", { name: "视频字幕" }).click()
+    await expect
+      .poll(() => v.evaluate((video: HTMLVideoElement) => Array.from(video.textTracks).map((t) => t.mode)))
+      .toEqual(["disabled", "showing"])
+  } finally {
+    await h.close()
+  }
+})
+test("a rolling DOM caption settles before submission, even when many words arrive together", async () => {
+  const h = await rig("/watch?kind=youtube")
+  try {
+    const p = await h.open()
+    await configure(p, h.host.origin + "/v1")
+    await p.getByRole("switch", { name: "视频字幕" }).click()
+    await h.page.locator(".ytp-caption-segment").evaluate(async (n) => {
+      for (let i = 0; i < 25; i++) {
+        n.textContent = "Word count " + i
+        await new Promise(requestAnimationFrame)
+      }
+      n.textContent = "The last light fades."
+    })
+    const screen = await visible(h.page)
+    await expect.poll(screen).toContain("最后一缕光渐渐消失。")
+    expect(
+      h.host.calls.flatMap((c) => c.texts).filter((s) => s.startsWith("Word count")).length,
+    ).toBeLessThanOrEqual(1)
+  } finally {
+    await h.close()
+  }
+})
+test("an ASR authentication failure clears the capture and reports a local error", async () => {
+  const h = await rig("/watch?kind=bare")
+  try {
+    const p = await h.open()
+    await configure(p, h.host.origin + "/v1", { speech: h.host.origin + "/v1/audio/transcriptions" })
+    h.host.state.status = 401
+    await p.getByRole("button", { name: "视频字幕", exact: true }).click()
+    await p.getByRole("button", { name: "转写本页音频" }).click()
+    await expect(p.getByRole("button", { name: "停止转写" })).toBeVisible()
+    await h.page.locator("video").evaluate((video: HTMLVideoElement) => video.play())
+    await expect
+      .poll(() => h.worker.evaluate(() => chrome.offscreen.hasDocument()), { timeout: 13000 })
+      .toBe(false)
+    await expect(p.locator(".notice").first()).toContainText("API Key")
+    expect(h.host.calls.map((c) => c.path)).toEqual(["/v1/audio/transcriptions"])
+  } finally {
+    await h.close()
+  }
+})
+
+test("a long caption fits a narrow player after resizing and leaves room for its controls", async () => {
+  const h = await rig("/watch?kind=youtube")
+  try {
+    await h.page.setViewportSize({ width: 390, height: 844 })
+    await h.page
+      .locator(".ytp-caption-segment")
+      .evaluate(
+        (el) =>
+          (el.textContent =
+            "An unusually long caption still needs to leave room for the controls below the picture. ".repeat(
+              3,
+            )),
+      )
+    const p = await h.open()
+    await configure(p, h.host.origin + "/v1")
+    await p.getByRole("switch", { name: "视频字幕" }).click()
+    const text = await visible(h.page)
+    await expect.poll(text).toContain("译文")
+    const session = await h.ctx.newCDPSession(h.page)
+    for (const width of [390, 920, 320]) {
+      await h.page.setViewportSize({ width, height: 820 })
+      await h.page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+      const snap = await session.send("DOMSnapshot.captureSnapshot", { computedStyles: ["display"] })
+      const { nodes, layout } = snap.documents[0]
+      const box = layout.nodeIndex.findIndex((i) =>
+        nodes.attributes?.[i]
+          ?.map((k) => snap.strings[k])
+          .some((v) => v === "caption" || v === "caption long"),
+      )
+      expect(box).toBeGreaterThanOrEqual(0)
+      const [x, y, w, height] = layout.bounds[box]
+      const media = await h.page.locator("video").boundingBox()
+      expect(media).not.toBeNull()
+      expect(x).toBeGreaterThanOrEqual(media!.x - 1)
+      expect(x + w).toBeLessThanOrEqual(media!.x + media!.width + 1)
+      expect(y).toBeGreaterThanOrEqual(media!.y)
+      expect(y + height).toBeLessThanOrEqual(media!.y + media!.height - 30)
+    }
+    await session.detach()
   } finally {
     await h.close()
   }

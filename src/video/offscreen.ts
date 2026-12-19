@@ -6,7 +6,7 @@ import { transcribe } from "../background/transport"
 import { toWav } from "./audio"
 
 type Start = { streamId: string; token: string; speech: Endpoint; pair: Pair }
-type Message = { to: "offscreen" } & (({ cmd: "start" } & Start) | { cmd: "stop"; token: string })
+type Message = { to: "offscreen" } & (({ cmd: "start" } & Start) | { cmd: "stop" | "reset"; token: string })
 class AudioSession {
   controller = new AbortController()
   stream?: MediaStream
@@ -15,6 +15,8 @@ class AudioSession {
   source?: MediaStreamAudioSourceNode
   sequence = 0
   shown = 0
+  spokenAt = -Infinity
+  phrases = new AbortController()
   inFlight = 0
   backpressure?: Int16Array
   failures = 0
@@ -50,8 +52,8 @@ class AudioSession {
     await ctx.resume()
   }
   private async consume(chunk: Int16Array) {
-    const signal = this.controller.signal
-    if (signal.aborted) return
+    const signal = this.phrases.signal
+    if (signal.aborted || this.controller.signal.aborted) return
     if (this.inFlight >= 2) {
       this.backpressure = chunk
       return
@@ -61,11 +63,14 @@ class AudioSession {
     try {
       const text = await transcribe(this.opts.speech, toWav(chunk), signal)
       if (signal.aborted || !text || this.shown >= seq) return
+      if (this.shown === seq - 1 && performance.now() - this.spokenAt > 1500)
+        this.notify("speech-line", { text, translated: "" })
       const translated = isTarget(text, this.opts.pair)
         ? text
         : await translateText(text, this.opts.pair, "caption", signal)
       if (signal.aborted || this.shown >= seq) return
       this.shown = seq
+      this.spokenAt = performance.now()
       this.failures = 0
       this.notify("speech-line", { text, translated })
     } catch (error) {
@@ -80,8 +85,17 @@ class AudioSession {
       if (next && !signal.aborted) void this.consume(next)
     }
   }
+  reset() {
+    this.phrases.abort()
+    this.phrases = new AbortController()
+    this.backpressure = undefined
+    this.shown = this.sequence
+    this.spokenAt = -Infinity
+    this.node?.port.postMessage("reset")
+  }
   stop() {
     this.controller.abort()
+    this.phrases.abort()
     this.node?.port.close()
     this.source?.disconnect()
     for (const track of this.stream?.getTracks() ?? []) track.stop()
@@ -109,6 +123,7 @@ chrome.runtime.onMessage.addListener((msg: Message, sender, respond) => {
   )
     return
   if (msg.cmd === "start") return reply(start(msg), respond)
+  if (msg.cmd === "reset" && session?.opts.token === msg.token) session.reset()
   if (msg.cmd === "stop" && session?.opts.token === msg.token) {
     session.stop()
     session = undefined

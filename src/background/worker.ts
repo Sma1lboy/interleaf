@@ -1,11 +1,19 @@
 import { reply } from "../core/bridge"
 import { normalize } from "../core/endpoint"
 import { fail } from "../core/errors"
-import { safeSettings, type Action, type Preferences, type Service, type Settings } from "../core/model"
-import { acceptLine, stopCapture } from "./capture"
+import {
+  localize,
+  type Locale,
+  safeSettings,
+  type Action,
+  type Preferences,
+  type Service,
+  type Settings,
+} from "../core/model"
+import { acceptLine, resetCapture, stopCapture } from "./capture"
 import { extensionPage, openPort } from "./connections"
-import { addFrame, broadcast, command, tabAction } from "./tabs"
-import { allowed, clearCache, save, settings, updatePrefs } from "./store"
+import { addFrame, broadcast, command, selectedText, tabAction } from "./tabs"
+import { allowed, allowRetry, clearCache, save, settings, updatePrefs } from "./store"
 import { translate } from "./transport"
 
 async function main(
@@ -22,10 +30,16 @@ async function main(
 ) {
   if (m.kind === "public") return safeSettings(await settings())
   if (m.kind === "options") return chrome.runtime.openOptionsPage()
+  if (m.kind === "seek-capture" && sender.tab?.id !== undefined)
+    return resetCapture(sender.tab.id, sender.frameId)
   if (m.kind === "end-capture" && sender.tab?.id !== undefined)
     return stopCapture(sender.tab.id, undefined, sender.frameId)
   if (!extensionPage(sender)) fail("access")
   switch (m.kind) {
+    case "retry":
+      return allowRetry()
+    case "selected":
+      return selectedText(m.tabId)
     case "settings":
       return settings()
     case "save": {
@@ -33,6 +47,7 @@ async function main(
       const reset = JSON.stringify(old.service) !== JSON.stringify(m.info.service)
       if (reset || JSON.stringify(old.speech) !== JSON.stringify(m.info.speech)) await stopCapture()
       const info = await save(m.info)
+      if (old.prefs.locale !== info.prefs.locale) await updateMenus(info.prefs.locale)
       await broadcast({ op: "prefs", settings: safeSettings(info), reset })
       return info
     }
@@ -77,22 +92,34 @@ chrome.permissions.onRemoved.addListener(() => {
   clearCache()
   void stopCapture()
 })
-chrome.runtime.onInstalled.addListener(() => {
-  chrome.contextMenus.removeAll(() => {
-    chrome.contextMenus.create({ id: "page", title: "翻译网页 / 恢复原文", contexts: ["page"] })
+function updateMenus(locale: Locale) {
+  const tr = localize(locale)
+  return chrome.contextMenus.removeAll().then(() => {
+    chrome.contextMenus.create({
+      id: "page",
+      title: tr("翻译网页 / 恢复原文", "Translate page / show original"),
+      contexts: ["page"],
+    })
     chrome.contextMenus.create({
       id: "selection",
-      title: "翻译所选文字或输入内容",
+      title: tr("翻译所选文字或输入内容", "Translate selection or input"),
       contexts: ["selection", "editable"],
     })
-    chrome.contextMenus.create({ id: "captions", title: "双语字幕", contexts: ["video"] })
+    chrome.contextMenus.create({
+      id: "captions",
+      title: tr("双语字幕", "Bilingual captions"),
+      contexts: ["video"],
+    })
     chrome.contextMenus.create({
       id: "open-pdf",
-      title: "打开双页 PDF",
+      title: tr("打开双页 PDF", "Open side-by-side PDF"),
       contexts: ["link"],
-      targetUrlPatterns: ["*://*/*.pdf*", "*://*/*.PDF*"],
+      targetUrlPatterns: ["*://*/*.pdf*", "*://*/*.PDF*", "*://*/pdf/*", "*://*/pdf?*"],
     })
   })
+}
+chrome.runtime.onInstalled.addListener(() => {
+  void settings().then((info) => updateMenus(info.prefs.locale))
 })
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (tab?.id == null) return

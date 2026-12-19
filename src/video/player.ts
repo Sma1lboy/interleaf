@@ -1,8 +1,8 @@
-import { translateText } from "../core/bridge"
+import { send, translateText } from "../core/bridge"
 import { codeOf, fail } from "../core/errors"
 import { isTarget, readable } from "../core/language"
 import type { Line, Preferences, Status } from "../core/model"
-import { liveCaptions, Mask, playerScope, preferredTrack, primaryVideo, trackLines } from "./media"
+import { liveCaptions, Mask, playerScope, preferredTrack, primaryVideo, trackWindow } from "./media"
 import { SubtitleOverlay } from "./overlay"
 import { Timeline } from "./timeline"
 
@@ -13,7 +13,8 @@ export class Captions {
   private track?: TextTrack
   private savedMode?: TextTrackMode
   private timeline?: Timeline
-  private trackCount = -1
+  private pendingDOM?: ReturnType<typeof setTimeout>
+  private pendingFrom = 0
   private overlay?: SubtitleOverlay
   private cache = new Map<string, string>()
   private inFlight = new Set<string>()
@@ -42,6 +43,9 @@ export class Captions {
     this.update = setInterval(this.refresh, 950)
     document.addEventListener("play", this.refresh, { capture: true, signal: this.abort.signal })
   }
+  get hasVideo() {
+    return !!this.video?.isConnected
+  }
   get name() {
     return this.options.file
   }
@@ -55,11 +59,14 @@ export class Captions {
       v = primaryVideo(!v?.isConnected) || (v?.isConnected ? v : undefined)
     }
     if (v !== this.video || (!this.audio && v?.currentSrc !== this.lastSrc)) {
+      if (this.options.lines && this.lastSrc && v?.currentSrc && v.currentSrc !== this.lastSrc) {
+        this.options = { ...this.options, lines: undefined, file: undefined }
+      }
       this.attach(v)
       return
     }
     if (v && !this.audio && !this.options.lines) this.checkTrack()
-    if (!this.track && !this.options.lines && !this.audio) this.readDOM()
+    if (this.dom) this.readDOM()
   }
   private detach() {
     this.mediaAbort?.abort()
@@ -67,7 +74,10 @@ export class Captions {
     this.dom = undefined
     this.domRoot = undefined
     clearTimeout(this.delay)
+    this.clearPendingDOM()
     clearTimeout(this.prefetch)
+    this.delay = undefined
+    this.prefetch = undefined
     this.releaseTrack()
     this.hide.clear()
     this.overlay?.remove()
@@ -89,12 +99,21 @@ export class Captions {
     this.overlay = new SubtitleOverlay(this.prefs, video, this.options.stopAudio)
     if (this.audio) {
       this.source = "audio"
+      video?.addEventListener(
+        "seeking",
+        () => {
+          clearTimeout(this.audioTimer)
+          this.clear()
+          void send({ kind: "seek-capture" }).catch(() => {})
+        },
+        { signal },
+      )
       return
     }
     if (!video) return
     if (this.options.lines) {
       this.timeline = new Timeline(this.options.lines)
-      this.source = "file"
+      this.source = this.options.file ? "file" : "track"
       const active = Array.from(video.textTracks).find(
         (t) => t.mode === "showing" && (t.kind === "captions" || t.kind === "subtitles"),
       )
@@ -115,7 +134,6 @@ export class Captions {
       if (this.savedMode !== undefined && this.track.mode === "hidden") this.track.mode = this.savedMode
     }
     this.track = undefined
-    this.trackCount = -1
     this.savedMode = undefined
   }
   private useTrack(track: TextTrack) {
@@ -129,33 +147,40 @@ export class Captions {
     if (!this.video || this.audio || this.options.lines) return
     const track = preferredTrack(this.video, this.prefs.from)
     if (track !== this.track) {
-      this.timeline = undefined
       this.clear()
-      if (track) this.useTrack(track)
-      else this.releaseTrack()
+      if (track) {
+        if (track.mode === "showing" && this.savedMode === "showing") this.savedMode = "disabled"
+        this.useTrack(track)
+      } else this.releaseTrack()
+    } else if (track && track.mode !== "hidden") {
+      this.savedMode = track.mode
+      track.mode = "hidden"
     }
-    if (track && (track.cues?.length ?? 0) !== this.trackCount) this.cueChanged()
-    if (!track?.cues?.length) this.watchDOM()
+    this.cueChanged()
   }
   private cueChanged = () => {
-    if (!this.track || this.options.lines) return
-    const size = this.track.cues?.length ?? 0
-    if (size === this.trackCount && size > 12) {
-      this.tick()
-      return
-    }
-    this.trackCount = size
-    if (!size) {
-      this.timeline = undefined
+    if (this.options.lines || this.audio) return
+    if (!this.track?.cues?.length) {
+      if (this.source === "track") {
+        this.clear()
+        this.source = "none"
+      }
       this.watchDOM()
       return
     }
-    this.dom?.disconnect()
-    this.dom = undefined
-    this.hide.clear()
-    this.timeline = new Timeline(trackLines(this.track))
+    if (this.dom) {
+      this.dom.disconnect()
+      this.dom = undefined
+      this.clearPendingDOM()
+      this.hide.clear()
+    }
     this.source = "track"
     this.tick()
+  }
+  private clearPendingDOM() {
+    clearTimeout(this.pendingDOM)
+    this.pendingFrom = 0
+    this.pendingDOM = undefined
   }
   private watchDOM() {
     if (!this.video || this.dom || this.options.lines || this.audio) return
@@ -185,20 +210,47 @@ export class Captions {
     this.hide.apply(nodes)
     if (text) this.source = "dom"
     else if (this.source !== "dom") this.source = "none"
-    this.draw(text ? [text] : [])
+    if (this.current === text) {
+      if (text && !this.pendingDOM) void this.translate(text)
+      return
+    }
+    this.current = text
+    this.active = text ? [text] : []
+    this.paint()
+    clearTimeout(this.pendingDOM)
+    if (!text || this.cache.has(text)) {
+      this.clearPendingDOM()
+      return
+    }
+    // Live players can update a caption a word at a time.
+    const now = performance.now()
+    if (!this.pendingFrom) this.pendingFrom = now
+    this.pendingDOM = setTimeout(
+      () => {
+        this.clearPendingDOM()
+        if (this.source === "dom" && text === this.current) void this.translate(text)
+      },
+      Math.max(0, Math.min(155, this.pendingFrom + 900 - now)),
+    )
+  }
+  private window() {
+    if (!this.video || this.audio || this.abort.signal.aborted) return
+    const t = this.video.currentTime
+    if (this.timeline) return this.timeline.window(t)
+    if (this.source === "track" && this.track) return trackWindow(this.track, t)
   }
   private tick = () => {
-    if (!this.timeline || !this.video || this.audio) return
-    const { current, next } = this.timeline.window(this.video.currentTime)
-    this.draw([...new Set(current.map((l) => l.text))])
+    const view = this.window()
+    if (!view) return
+    this.draw([...new Set(view.current.map((l) => l.text))])
     if (
       this.prefetch === undefined &&
-      next.some((row) => !this.cache.has(row.text) && !this.inFlight.has(row.text))
+      view.next.some((row) => !this.cache.has(row.text) && !this.inFlight.has(row.text))
     ) {
       this.prefetch = setTimeout(() => {
         this.prefetch = undefined
-        if (!this.timeline || !this.video || this.abort.signal.aborted) return
-        for (const row of this.timeline.window(this.video.currentTime).next) void this.translate(row.text)
+        const current = this.window()
+        if (current) for (const row of current.next) void this.translate(row.text)
       }, 95)
     }
   }
@@ -243,6 +295,7 @@ export class Captions {
     } catch (e) {
       if (this.abort.signal.aborted) return
       this.failures.set(text, Date.now() + 15000)
+      if (this.failures.size > 128) this.failures.delete(this.failures.keys().next().value!)
       if (!this.error) this.notify(codeOf(e))
       this.error = codeOf(e)
     } finally {

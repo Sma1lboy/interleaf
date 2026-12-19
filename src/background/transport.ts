@@ -113,11 +113,14 @@ export function readTranslations(
   count: number,
   format: ReturnType<typeof requestFor>["format"],
 ): string[] {
-  const json = record(value)
   if (format === "list" || format === "deeplx") {
     const rows = unwrap(value)
     return validate(typeof rows === "string" ? [rows] : rows, count)
   }
+  return parseLines(modelOutput(value), count)
+}
+export function modelOutput(value: unknown) {
+  const json = record(value)
   const choices = json.choices
   const first = record(Array.isArray(choices) ? choices[0] : null)
   if (first.finish_reason === "length" || json.status === "incomplete" || json.stop_reason === "max_tokens")
@@ -128,9 +131,9 @@ export function readTranslations(
     blocks(json.content) ||
     blocks(json.output_text) ||
     (Array.isArray(json.output) ? json.output.map((entry) => blocks(record(entry).content)).join("") : "")
-  return parseLines(text, count)
+  return text.trim()
 }
-async function fetchJSON(
+export async function fetchJSON(
   url: string,
   body: BodyInit,
   headers: HeadersInit,

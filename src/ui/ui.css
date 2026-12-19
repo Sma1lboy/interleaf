@@ -615,3 +615,55 @@ details[open] > summary > svg:last-child {
     padding-inline: 8px;
   }
 }
+
+.field-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.local-speech {
+  min-height: 24px;
+  padding: 0 2px;
+}
+
+.subhead .product,
+.settings-form:has(details[open]) > .api-fields,
+.settings-form:has(details[open]) > details:not([open]),
+.settings-form details[open] summary,
+.settings-form:has(details[open]) .test-api {
+  display: none;
+}
+.subhead .back-to-api {
+  margin-left: -6px;
+}
+.settings-form details[open] {
+  border: none;
+}
+.settings-form details[open] .pref-list {
+  margin-top: 2px;
+  border: none;
+  padding-top: 0;
+}
+.settings-form .details-content > .hint:first-child {
+  margin-top: 0;
+}
+.settings-form .field-wrap {
+  min-width: 0;
+}
+.cc-more .hint {
+  word-break: break-word;
+}
+.input-row {
+  cursor: pointer;
+}
+.input-row:hover .toggle {
+  border-color: var(--line-active);
+}
+.pdf-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--muted);
+  margin: 2px 0 12px;
+}

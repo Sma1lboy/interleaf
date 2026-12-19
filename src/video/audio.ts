@@ -27,7 +27,7 @@ export class SpeechFrames {
   private pos = 0
   private length = 0
   private energy = 0
-  private clip = new Int16Array(16000 * 6)
+  private clip = new Int16Array(16000 * 4)
   private pre = new Int16Array(3200)
   private preIndex = 0
   private speech = 0
@@ -80,7 +80,9 @@ export class SpeechFrames {
     if (!this.active) return
     this.clip.set(this.frame, this.length)
     this.length += this.frame.length
-    if (this.quiet >= 20 || this.length === this.clip.length) {
+    // End a phrase at a natural pause, shortening the wait on long utterances.
+    const gap = this.length < 28800 ? 22 : this.length >= 44800 ? 10 : 14
+    if (this.quiet >= gap || this.length === this.clip.length) {
       if (this.speech >= 7) this.emit(this.clip.slice(0, this.length))
       this.active = false
       this.quiet = 0

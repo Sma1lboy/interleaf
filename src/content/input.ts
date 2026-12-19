@@ -8,7 +8,7 @@ type Native = HTMLInputElement | HTMLTextAreaElement
 type Field = Native | HTMLElement
 const native = (el: HTMLElement): el is Native =>
   el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement
-const spaces = /[ \u00A0]{2}$/
+const spaces = /[ \u00A0]{3}$/
 const sensitive =
   /(?:pass(?:word|code)?|otp|one[-_ ]?time|secret|token|security[-_ ]?code|api[-_ ]?key|card[-_ ]?(?:number|no|code)|cc-|cvc|cvv|pin[-_ ]?code|private[-_ ]?key|auth[-_ ]?code)/i
 
@@ -39,13 +39,27 @@ function activeElement(): Element | null {
   while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement
   return active
 }
-function fullText(field: Field) {
-  return native(field) ? field.value : field.innerText.replace(/\n+$/, "")
+function selectionIn(field: Field) {
+  const root = field.getRootNode() as Document | (ShadowRoot & { getSelection?: () => Selection | null })
+  return root.getSelection?.() ?? getSelection()
 }
-function simpleContent(field: Field) {
-  return !field.querySelector(
-    'img,video,audio,iframe,canvas,svg,[contenteditable="false"],[data-mention],hr,table',
+const embedded =
+  'img,video,audio,iframe,canvas,svg,[contenteditable="false"],[data-mention],[data-private],a[href],hr,table,strong,b,i,code,em,pre'
+function fragment(field: Field): Text | undefined | null {
+  if (native(field) || !field.querySelector(embedded)) return undefined
+  const caret = selectionIn(field)
+  const leaf = caret?.anchorNode
+  if (
+    !(leaf instanceof Text) ||
+    !field.contains(leaf) ||
+    leaf.parentElement?.closest('[contenteditable="false"],[data-mention],[data-private],a[href],code,pre')
   )
+    return null
+  return leaf
+}
+function fullText(field: Field, leaf?: Text) {
+  if (leaf) return field.contains(leaf) ? leaf.data : ""
+  return native(field) ? field.value : field.innerText.replace(/\n+$/, "")
 }
 function changeNative(field: Native, start: number, end: number, text: string) {
   const before = field.value
@@ -73,18 +87,18 @@ function removeSpaces(field: Field): boolean {
     return (
       k !== null &&
       k === field.selectionEnd &&
-      k >= 2 &&
+      k >= 3 &&
       spaces.test(field.value.slice(0, k)) &&
-      changeNative(field, k - 2, k, "")
+      changeNative(field, k - 3, k, "")
     )
   }
-  const sel = getSelection()
+  const sel = selectionIn(field)
   if (!sel?.isCollapsed || !sel.rangeCount || !field.contains(sel.anchorNode)) return false
   const node = sel.anchorNode
   const end = sel.anchorOffset
-  if (!(node instanceof Text) || end < 2 || !spaces.test(node.data.slice(0, end))) return false
+  if (!(node instanceof Text) || end < 3 || !spaces.test(node.data.slice(0, end))) return false
   const range = document.createRange()
-  range.setStart(node, end - 2)
+  range.setStart(node, end - 3)
   range.setEnd(node, end)
   sel.removeAllRanges()
   sel.addRange(range)
@@ -97,7 +111,7 @@ function removeSpaces(field: Field): boolean {
   }
   return true
 }
-function replace(field: Field, text: string) {
+function replace(field: Field, text: string, leaf?: Text) {
   if (native(field)) {
     if (
       (field.maxLength >= 0 && text.length > field.maxLength) ||
@@ -106,107 +120,59 @@ function replace(field: Field, text: string) {
       return false
     return changeNative(field, 0, field.value.length, text)
   }
-  const selection = getSelection()
+  const selection = selectionIn(field)
   if (!selection) return false
   const range = document.createRange()
-  range.selectNodeContents(field)
+  range.selectNodeContents(leaf ?? field)
   selection.removeAllRanges()
   selection.addRange(range)
   return document.execCommand("insertText", false, text)
 }
 export class InputTranslator {
-  private lastField?: Field
-  private lastAt = 0
-  private count = 0
-  private composition = false
   private request?: AbortController
   constructor(
     private get: () => Promise<PublicSettings>,
     private config: () => void,
-    private cached: () => PublicSettings | undefined,
-  ) {
-    window.addEventListener(
-      "compositionstart",
-      () => {
-        this.composition = true
-        this.count = 0
-        this.request?.abort()
-      },
-      true,
-    )
-    window.addEventListener(
-      "compositionend",
-      () => {
-        this.composition = false
-        this.count = 0
-      },
-      true,
-    )
-    window.addEventListener("keydown", this.key, true)
-    window.addEventListener(
-      "blur",
-      () => {
-        this.count = 0
-      },
-      true,
-    )
-  }
-  private key = (event: KeyboardEvent) => {
-    if (
-      event.key !== " " ||
-      event.repeat ||
-      event.altKey ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.shiftKey ||
-      this.composition ||
-      event.isComposing ||
-      event.keyCode === 229 ||
-      !event.isTrusted ||
-      event.defaultPrevented ||
-      !chrome.runtime?.id
-    ) {
-      this.count = 0
+  ) {}
+  async trigger(element: HTMLElement, valid: () => boolean) {
+    const info = await this.get().catch(() => null)
+    if (!info?.prefs.input || !valid()) return
+    const field = fieldFor(element)
+    if (!field || field !== activeElement()) return
+    const leaf = fragment(field)
+    if (leaf === null) return
+    const raw = fullText(field, leaf)
+    if (!raw.trim() || !readable(raw.trim()) || raw.length > 32003) return
+    if (!info.ready) {
+      const tr = localize(info.prefs.locale)
+      toast(info.prefs, explain("config", info.prefs.locale), {
+        action: tr("设置", "Settings"),
+        click: this.config,
+      })
       return
     }
-    if (this.cached()?.prefs.input === false) return
-    const field = fieldFor(event.composedPath()[0])
-    if (!field) {
-      this.count = 0
-      return
-    }
-    const now = performance.now()
-    if (this.lastField !== field || now - this.lastAt > 350) this.count = 0
-    this.lastField = field
-    this.lastAt = now
-    if (++this.count < 3) {
-      if (!this.cached()) void this.get().catch(() => {})
-      return
-    }
-    this.count = 0
-    if (!simpleContent(field)) return
-    const raw = fullText(field)
-    if (!raw.trim() || !readable(raw.trim()) || raw.length > 32002) return
     if (!removeSpaces(field)) return
-    event.preventDefault()
-    event.stopImmediatePropagation()
-    void this.run(field)
+    return this.run(field)
   }
   focused() {
     const field = fieldFor(activeElement())
-    if (!field || !simpleContent(field)) return false
+    if (!field || fragment(field) === null) return false
     void this.run(field)
     return true
   }
   cancel() {
+    const active = !!this.request && !this.request.signal.aborted
     this.request?.abort()
+    return active
   }
   private async run(field: Field) {
     this.request?.abort()
+    const leaf = fragment(field)
+    if (leaf === null) return
+    const before = fullText(field, leaf)
+    if (!readable(before.trim())) return
     const controller = (this.request = new AbortController())
     const { signal } = controller
-    const before = fullText(field)
-    if (!before.trim()) return
     const abort = () => controller.abort()
     field.addEventListener("input", abort, { once: true, signal })
     let close: (() => void) | undefined
@@ -243,15 +209,24 @@ export class InputTranslator {
         },
         { once: true },
       )
-      const output = await translateText(before, pair, "input", signal)
+      const translated = await translateText(before.trim(), pair, "input", signal)
+      const output =
+        before.slice(0, before.length - before.trimStart().length) +
+        translated +
+        before.slice(before.trimEnd().length)
       if (signal.aborted) return
       close?.()
-      if (!field.isConnected || activeElement() !== field || fullText(field) !== before) {
+      if (
+        !field.isConnected ||
+        activeElement() !== field ||
+        fieldFor(field) !== field ||
+        fullText(field, leaf) !== before
+      ) {
         toast(prefs, explain("changed", prefs.locale))
         return
       }
       field.removeEventListener("input", abort)
-      const done = replace(field, output)
+      const done = replace(field, output, leaf)
       if (!done) {
         toast(prefs, tr("无法直接替换", "Cannot replace here"), {
           action: tr("复制译文", "Copy"),
@@ -260,15 +235,20 @@ export class InputTranslator {
         })
         return
       }
-      toast(prefs, tr("已译为", "Translated to ") + label(pair.to, prefs.locale), {
-        action: tr("撤销", "Undo"),
-        click: () => {
-          if (field.isConnected && fullText(field) === output) {
-            field.focus({ preventScroll: true })
-            replace(field, before)
-          }
+      toast(
+        prefs,
+        (leaf ? tr("光标处已译为", "Selection translated to ") : tr("已译为", "Translated to ")) +
+          label(pair.to, prefs.locale),
+        {
+          action: tr("撤销", "Undo"),
+          click: () => {
+            if (field.isConnected && fullText(field, leaf) === output && fieldFor(field) === field) {
+              field.focus({ preventScroll: true })
+              replace(field, before, leaf)
+            }
+          },
         },
-      })
+      )
     } catch (error) {
       if (signal.aborted || codeOf(error) === "canceled") return
       toast(prefs, explain(error, prefs.locale), {

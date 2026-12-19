@@ -108,7 +108,7 @@ export function showSettings({ container, info, back, complete, speech = false }
   const protocol = pick(
     stored.protocol,
     [
-      ["chat", tr("兼容 API", "LLM API")],
+      ["chat", tr("OpenAI 兼容", "OpenAI compatible")],
       ["list", tr("自定义翻译", "Custom list")],
       ["deeplx", "DeepLX"],
     ],
@@ -125,8 +125,8 @@ export function showSettings({ container, info, back, complete, speech = false }
         : mode === "deeplx"
           ? tr("填写完整的 DeepLX 翻译地址。", "Enter the full DeepLX URL.")
           : tr(
-              "支持 OpenAI 兼容地址、Responses 和 Messages。",
-              "OpenAI-compatible, Responses or Messages URL.",
+              "可填基址或完整接口地址。密钥仅保存在本机。",
+              "Base URL or full endpoint. Keys stay on this device.",
             )
     try {
       url.control.title = resolveAPI(service()).url
@@ -149,7 +149,7 @@ export function showSettings({ container, info, back, complete, speech = false }
   const speechURLInput = field(
     tr("转写地址", "Transcription URL"),
     info.speech?.url ?? "",
-    "http://127.0.0.1:8787/v1/audio/transcriptions",
+    "http://127.0.0.1:8787/v1",
   )
   const speechModel = field(tr("语音模型", "Speech model"), info.speech?.model ?? "whisper-1", "whisper-1")
   const speechKey = field(
@@ -160,6 +160,14 @@ export function showSettings({ container, info, back, complete, speech = false }
     locale,
   )
   forgetOnOriginChange(speechURLInput.control, speechKey.control)
+  const localSpeech = button(tr("填入本机地址", "Use local URL"), "link local-speech", () => {
+    speechURLInput.control.value = "http://127.0.0.1:8787/v1"
+    speechURLInput.control.dispatchEvent(new Event("input", { bubbles: true }))
+    speechModel.control.value = "whisper-1"
+    speechKey.control.value = ""
+    display(tr("请保持 Start-Speech.command 运行。", "Keep Start-Speech.command running."), "")
+  })
+  speechURLInput.wrap.prepend(div("field-heading", speechURLInput.title, localSpeech))
   const audio = el("details")
   const audioTitle = el(
     "summary",
@@ -194,6 +202,7 @@ export function showSettings({ container, info, back, complete, speech = false }
       }),
     )
   audio.append(audioTitle, audioBody)
+  audio.name = "configuration"
   audio.open = speech
   function speechConfig() {
     if (!speechURLInput.control.value.trim()) return null
@@ -211,6 +220,7 @@ export function showSettings({ container, info, back, complete, speech = false }
     return div("row", span("", label), selection.box)
   }
   const extras = el("details")
+  extras.name = "configuration"
   const advanced = div(
     "details-content pref-list",
     selectRow(tr("输入框译为", "Input language"), "inputTo", [
@@ -284,22 +294,50 @@ export function showSettings({ container, info, back, complete, speech = false }
         complete(updated)
       }
     } catch (error) {
+      if (!testOnly) {
+        try {
+          service()
+        } catch {
+          audio.open = extras.open = false
+        }
+        try {
+          speechConfig()
+        } catch {
+          audio.open = true
+        }
+      }
       display(explain(error, locale), "error")
     } finally {
       test.disabled = save.disabled = false
     }
   }
-  form.append(
-    headerRow,
-    url.wrap,
-    model.wrap,
-    key.wrap,
-    hint,
-    audio,
-    extras,
-    feedback,
-    div("actions", test, save),
-  )
+  const base = div("api-fields", headerRow, url.wrap, model.wrap, key.wrap, hint)
+  const headerNodes = Array.from(header.childNodes)
+  const backToAPI = iconBtn("back", tr("返回接口设置", "Back to API"), () => {
+    const active = form.querySelector<HTMLDetailsElement>("details[open]")
+    if (!active) return
+    active.open = false
+    updateNav()
+    active.querySelector("summary")?.focus()
+  })
+  backToAPI.classList.add("back-to-api")
+  const subTitle = el("h1", "title")
+  function updateNav() {
+    const panel = form.querySelector<HTMLDetailsElement>("details[open]")
+    header.classList.toggle("subhead", !!panel)
+    if (panel) {
+      subTitle.textContent =
+        panel === audio ? tr("无字幕视频转写", "Speech to text") : tr("输入与外观", "Input & appearance")
+      header.replaceChildren(backToAPI, subTitle, span("spacer"), wordmark())
+      if (document.activeElement?.tagName === "SUMMARY") backToAPI.focus()
+    } else header.replaceChildren(...headerNodes)
+    display("")
+    window.scrollTo(0, 0)
+  }
+  test.classList.add("test-api")
+  form.append(base, audio, extras, feedback, div("actions", test, save))
+  for (const section of [audio, extras]) section.addEventListener("toggle", updateNav)
+  updateNav()
   container.replaceChildren(header, form)
   if (speech) requestAnimationFrame(() => speechURLInput.control.focus())
 }

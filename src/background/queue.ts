@@ -66,6 +66,10 @@ export class TranslationQueue {
     private service: Service,
     private run: Run = translate,
   ) {}
+  retry() {
+    this.notBefore = 0
+    this.blocked = undefined
+  }
   reset() {
     this.closed = true
     clearTimeout(this.timer)
@@ -104,7 +108,7 @@ export class TranslationQueue {
     if (saved !== undefined) return Promise.resolve(saved)
     if (this.blocked) return Promise.reject(new Error(this.blocked))
     if (Date.now() < this.notBefore) return Promise.reject(new Error("rate"))
-    if (this.jobs.size > 1000) return Promise.reject(new Error("rate"))
+    if (this.jobs.size >= 1000) return Promise.reject(new Error("rate"))
     let job = this.jobs.get(key)
     if (!job) {
       job = {
@@ -133,7 +137,7 @@ export class TranslationQueue {
     }
     target.waiters.add(waiter)
     signal.addEventListener("abort", cancel, { once: true })
-    this.schedule(target.priority === 2 ? 16 : 4)
+    this.schedule(target.priority === 2 ? 7 : 3)
     return promise.finally(() => signal.removeEventListener("abort", cancel))
   }
   private schedule(ms: number) {
@@ -175,6 +179,12 @@ export class TranslationQueue {
   }
   private async dispatch(items: Job[], signal: AbortSignal, canRetry: boolean): Promise<void> {
     if (signal.aborted || this.closed) return
+    items = items.filter((job) => job.waiters.size > 0)
+    if (!items.length) return
+    if (this.blocked || this.notBefore > Date.now()) {
+      for (const job of items) this.finish(job, null, new Error(this.blocked || "rate"))
+      return
+    }
     const { purpose, from, to } = items[0]
     try {
       const values = await this.run(

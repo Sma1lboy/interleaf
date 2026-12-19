@@ -309,3 +309,57 @@ body.viewer {
     justify-content: flex-end;
   }
 }
+.sheet.right:has(.scan-prompt) {
+  display: grid;
+  place-items: center;
+  background: var(--paper);
+}
+.sheet-progress.scan-prompt {
+  position: static;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: min(370px, 90%);
+  font: var(--fs-body)/1.55 var(--font-sans);
+  background: transparent;
+  border: none;
+  padding: 20px;
+  gap: 12px;
+}
+.scan-prompt .title {
+  color: var(--ink);
+  line-height: 1.4;
+}
+.scan-prompt p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.scan-reading {
+  height: 100%;
+  padding: 9% 9%;
+  font: 400 clamp(11px, 2.4cqw, 36px)/1.65 var(--font-sans);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  white-space: pre-line;
+}
+.scan-reading p {
+  cursor: pointer;
+  border-radius: 4px;
+  outline-offset: 3px;
+  margin: 0 0 0.9em;
+}
+.scan-reading p:hover,
+.scan-reading p:focus-visible {
+  outline: 1px solid var(--accent);
+  background: var(--accent-soft);
+}
+.scan-reading.aligned {
+  position: relative;
+  padding: 0;
+  overflow: hidden;
+}
+.scan-reading.starts-title p:first-child {
+  font-size: 1.5em;
+  font-weight: 600;
+}

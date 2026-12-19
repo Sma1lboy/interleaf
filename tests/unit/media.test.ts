@@ -48,3 +48,44 @@ test("sample rate conversion emits bounded mono 16 kHz PCM clips; silence is hel
     }
   }
 })
+
+test("a live track with 100000 cues needs only a bounded local lookup, including after a replacement", async () => {
+  const { trackWindow } = await import("../../src/video/media")
+  let reads = 0,
+    updated = false
+  const cues = new Proxy(
+    { length: 100000 },
+    {
+      get(target, k) {
+        if (k === "length") return target.length
+        reads++
+        const i = Number(k)
+        return {
+          startTime: i * 2,
+          endTime: i * 2 + 2,
+          text: i === 20000 && updated ? "Replacement" : "Track " + i,
+        }
+      },
+    },
+  )
+  const track = { cues, activeCues: null } as unknown as TextTrack
+  const frame = trackWindow(track, 40000.3)
+  assert.equal(frame.current[0].text, "Track 20000")
+  assert.equal(frame.next.length, 6)
+  assert.equal(frame.next[0].start, 40002)
+  assert.ok(reads < 60)
+  updated = true
+  assert.equal(trackWindow(track, 40000.6).current[0].text, "Replacement")
+})
+test("a short pause inside one sentence does not split it into two translations", () => {
+  const output: Int16Array[] = []
+  const detector = new SpeechFrames(16000, (s) => output.push(s))
+  const silence = (ms: number) => new Float32Array(16 * ms)
+  const sound = (ms: number) => Float32Array.from({ length: 16 * ms }, (_, i) => 0.2 * Math.sin(i * 0.12))
+  detector.push([sound(820)])
+  detector.push([silence(310)])
+  detector.push([sound(1050)])
+  detector.push([silence(700)])
+  assert.equal(output.length, 1)
+  assert.ok(output[0].length > 2.2 * 16000)
+})

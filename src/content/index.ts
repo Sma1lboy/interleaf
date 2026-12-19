@@ -1,14 +1,15 @@
-import { reply, send, translateText } from "../core/bridge"
+import { send, translateText } from "../core/bridge"
 import { codeOf, explain, fail } from "../core/errors"
 import { blankStatus, defaults, localize, type Action, type PublicSettings, type Status } from "../core/model"
 import { primaryVideo, videoScore } from "../video/media"
+import { attachedTranscript, playerKey } from "../video/transcript"
 import { Captions } from "../video/player"
 import { InputTranslator } from "./input"
 import { PageReader } from "./page"
 import { dismiss, selectionCard, toast } from "./surface"
 
-function boot() {
-  let cached: PublicSettings | undefined
+export function attach(initial?: PublicSettings) {
+  let cached = initial
   let loading: Promise<PublicSettings> | undefined
   let reader: PageReader | undefined
   let player: Captions | undefined
@@ -22,7 +23,7 @@ function boot() {
     const prefs = await loading
     return (cached ??= prefs)
   }
-  const input = new InputTranslator(get, options, () => cached)
+  const input = new InputTranslator(get, options)
   function notify(code?: string) {
     if (!code || code === "canceled") return
     const prefs = cached?.prefs ?? defaults.prefs
@@ -47,10 +48,21 @@ function boot() {
     stopPlayer()
     void send({ kind: "end-capture" }).catch(() => {})
   }
+  function privateSelection() {
+    const selector =
+      '[data-private], [data-1p-ignore], [contenteditable]:not([contenteditable="false"]), input, textarea, [role="textbox"]'
+    const sel = getSelection()
+    const anchor = sel?.anchorNode
+    const el = anchor instanceof Element ? anchor : anchor?.parentElement
+    return !!(el?.closest(selector) || document.activeElement?.closest(selector))
+  }
   function selection(value: string | undefined, config: PublicSettings) {
     const { prefs } = config
     const sel = getSelection()
-    if (!value && !sel?.toString().trim() && input.focused()) return
+    if (privateSelection()) {
+      if (!value && input.focused()) return
+      fail("nothing")
+    }
     const source = (value || sel?.toString() || "").trim()
     if (!source) fail("nothing")
     const rect = sel?.rangeCount ? sel.getRangeAt(0).getBoundingClientRect() : undefined
@@ -66,7 +78,7 @@ function boot() {
       ...blankStatus,
       ...reader?.state,
       page: !!reader,
-      video: !!v,
+      video: !!v || !!player?.hasVideo,
       source: player?.source ?? "none",
       captions: !!player,
       audio: !!player?.audio,
@@ -119,6 +131,11 @@ function boot() {
       return
     }
     if (action.op === "status") return status()
+    if (action.op === "selected-text")
+      return privateSelection() ? "" : (getSelection()?.toString().trim().slice(0, 32000) ?? "")
+    if (action.op === "player-key")
+      return player || primaryVideo()?.textTracks.length ? "" : playerKey(location.href)
+    if (action.op === "transcript") return attachedTranscript(action.key)
     if (action.op === "spoken") {
       player?.spoken(action.text, action.translated)
       return
@@ -165,22 +182,6 @@ function boot() {
     }
     return status()
   }
-  chrome.runtime.onMessage.addListener((msg, sender, respond) => {
-    if (sender.id !== chrome.runtime.id) return
-    if (msg?.kind === "perform") return reply(perform(msg.action), respond)
-    if (msg?.kind === "probe") {
-      const data = status(true)
-      if (window.top === window || data.captions || data.video)
-        void send({ kind: "frame", ticket: msg.ticket, data }).catch(() => {})
-      return
-    }
-    if (msg?.kind === "child-page" && window.top !== window) {
-      try {
-        if (window.top?.location.origin === location.origin && innerWidth > 60 && innerHeight > 60)
-          void perform(msg.action).catch(() => {})
-      } catch {}
-    }
-  })
   window.addEventListener("pagehide", (event) => {
     if (player?.audio) haltAudio()
     input.cancel()
@@ -190,9 +191,5 @@ function boot() {
       reader?.stop()
     }
   })
-}
-const entry = globalThis as typeof globalThis & { roveTranslateBooted?: boolean }
-if (!entry.roveTranslateBooted) {
-  entry.roveTranslateBooted = true
-  boot()
+  return { perform, status, input }
 }

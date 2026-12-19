@@ -18,6 +18,10 @@ const messages = {
   nothing: ["没有可翻译的内容。", "No translatable text found."],
   noAccess: ["此页无法注入脚本，请打开普通网页。", "Open a regular web page to translate it."],
   noVideo: ["没找到播放器，请先播放视频。", "Start a video first."],
+  speechOffline: [
+    "请双击 Start-Speech.command 启动本机转写。",
+    "Start the local service with Start-Speech.command, then retry.",
+  ],
   noSpeech: ["先在设置中填写语音转写接口。", "Set up a speech endpoint first."],
   audioBusy: ["另一个标签页正在转写，请先停止。", "Stop audio translation in the other tab first."],
   capture: [

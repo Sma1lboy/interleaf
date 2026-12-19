@@ -4,7 +4,7 @@ import type { Preferences } from "../core/model"
 
 export const own = "data-rove-translate"
 const blockedTags = new Set(
-  "SCRIPT STYLE TEMPLATE NOSCRIPT PRE KBD SAMP TEXTAREA INPUT SELECT OPTION BUTTON SVG MATH CANVAS VIDEO AUDIO PICTURE OBJECT EMBED IFRAME DATALIST METER PROGRESS".split(
+  "SCRIPT STYLE TEMPLATE NOSCRIPT PRE KBD SAMP TEXTAREA INPUT SELECT OPTION BUTTON SVG MATH CANVAS VIDEO AUDIO PICTURE OBJECT EMBED IFRAME DATALIST METER PROGRESS NAV MENU FOOTER ASIDE FORM DIALOG".split(
     " ",
   ),
 )
@@ -30,6 +30,41 @@ const skip = [
   ".cm-editor",
   ".CodeMirror",
   "[data-gramm]",
+  "[data-private]",
+  "[data-ad-slot]",
+  "[data-ad-client]",
+  '[role="navigation"]',
+  '[role="complementary"]',
+  '[role="banner"]',
+  '[role="contentinfo"]',
+  '[role="toolbar"]',
+  '[role="menu"]',
+  '[role="menubar"]',
+  '[role="menuitem"]',
+  '[role="tablist"]',
+  '[role="dialog"]',
+  '[role="tooltip"]',
+  '[role="search"]',
+  '[role="progressbar"]',
+  '[role="slider"]',
+  '[role="switch"]',
+  '[role="listbox"]',
+  ".breadcrumbs",
+  ".breadcrumb",
+  ".sidebar",
+  ".page-sidebar",
+  ".table-of-contents",
+  ".toc",
+  ".mw-editsection",
+  "#siteNotice",
+  "#centralNotice",
+  ".mw-portlet",
+  ".mw-jump-link",
+  ".vector-page-toolbar",
+  ".vector-column-start",
+  ".vector-column-end",
+  ".advertisement",
+  ".adsbygoogle",
   "[data-1p-ignore]",
   ".katex",
   ".MathJax",
@@ -41,6 +76,8 @@ const skip = [
   ".ytp-caption-segment",
   ".ytp-chrome-bottom",
   ".vjs-text-track-display",
+  ".able-wrapper",
+  ".mejs__captions-text",
   ".bpx-player-subtitle-wrap",
   ".bpx-player-subtitle-panel",
   ".player-timedtext",
@@ -48,6 +85,26 @@ const skip = [
   ".jw-captions",
   ".shaka-text-container",
 ].join(",")
+const articleBody =
+  'article, [role="article"], [itemprop="articleBody"], .markdown-body, .article-body, .post-content'
+const mainBody = 'main, [role="main"]'
+const selectorFor = (target: string) =>
+  target
+    .split(", ")
+    .map((part) => part + " p")
+    .join(",")
+export function readingScope() {
+  if (document.querySelector(selectorFor(articleBody))) return articleBody
+  if (document.querySelector(selectorFor(mainBody))) return mainBody
+  return ""
+}
+export function inReadingScope(element: HTMLElement, scope: string) {
+  if (element.getRootNode() instanceof ShadowRoot) return true
+  if (element.closest("header") && !element.closest(articleBody) && element.tagName !== "H1") return false
+  if (!scope || element.tagName === "H1" || element.closest(scope)) return true
+  // Single-page apps replace landmarks without a full document load.
+  return !document.querySelector(scope)
+}
 export function blocked(el: Element) {
   return (
     !(el instanceof HTMLElement) || blockedTags.has(el.tagName) || el.isContentEditable || el.matches(skip)
@@ -80,7 +137,6 @@ export function* candidates(root: Node, onShadow: (s: ShadowRoot) => void) {
   function visitShadow(e: HTMLElement) {
     if (e.shadowRoot) onShadow(e.shadowRoot)
   }
-  if (root instanceof HTMLElement) visitShadow(root)
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
     acceptNode(item) {
       if (item.nodeType === Node.TEXT_NODE) return NodeFilter.FILTER_ACCEPT
@@ -149,6 +205,17 @@ export function paragraphs(owner: HTMLElement, prefs: Preferences) {
     !owner.checkVisibility({ opacityProperty: true, visibilityProperty: true })
   )
     return groups
+  const proseTag =
+    /^(?:P|H[1-6]|LI|BLOCKQUOTE|FIGCAPTION|SUMMARY|DT|DD|TH|TD|CAPTION|ARTICLE|SECTION|MAIN)$/.test(
+      owner.tagName,
+    )
+  const style = getComputedStyle(owner)
+  const constrained =
+    !proseTag &&
+    (style.display.includes("flex") ||
+      style.display.includes("grid") ||
+      style.position === "fixed" ||
+      style.position === "sticky")
   let nodes: Node[] = []
   function finish() {
     if (!nodes.length) return
@@ -159,8 +226,24 @@ export function paragraphs(owner: HTMLElement, prefs: Preferences) {
       .replace(/[\s\u200B]+/gu, " ")
       .trim()
     const plain = text.replace(/⟦\/?\d+⟧/g, "").trim()
-    if (plain.length > 0 && text.length <= 32000 && readable(plain) && !isTarget(plain, prefs))
-      groups.push({ nodes, text, tokens, owner })
+    if (plain.length > 0 && text.length <= 32000 && readable(plain) && !isTarget(plain, prefs)) {
+      const first = nodes.find((n) => n.nodeType === 1 || n.textContent?.trim())
+      const solo = first instanceof HTMLElement && nodes.every((n) => n === first || !n.textContent?.trim())
+      if (!constrained) groups.push({ nodes, text, tokens, owner })
+      else if (solo && (first.tagName !== "A" || plain.length > 24)) {
+        // Keep a label and its translation in the same flex or grid cell.
+        const nested = Array.from(first.childNodes)
+        if (nested.length) {
+          const parts: Token[] = []
+          const label = nested
+            .map((n) => textFor(n, parts))
+            .join("")
+            .replace(/\s+/g, " ")
+            .trim()
+          if (label) groups.push({ nodes: nested, text: label, tokens: parts, owner: first })
+        }
+      }
+    }
     nodes = []
   }
   for (const child of owner.childNodes) {
@@ -204,6 +287,7 @@ function appendTranslated(wrapper: HTMLElement, result: string, tokens: Token[])
 export class Rendered {
   private hidden = new Map<Node, () => void>()
   readonly output: HTMLElement
+  private break?: HTMLBRElement
   constructor(
     readonly paragraph: Paragraph,
     translated: string,
@@ -218,6 +302,10 @@ export class Rendered {
     appendTranslated(box, translated, paragraph.tokens)
     this.output = box
     const last = paragraph.nodes.at(-1)!
+    if (last.nextSibling instanceof HTMLBRElement) {
+      this.break = document.createElement("br")
+      box.prepend(this.break)
+    }
     last.parentNode?.insertBefore(box, last.nextSibling)
     this.display(prefs.display)
   }
@@ -226,7 +314,11 @@ export class Rendered {
     const box = this.output
     box.style.cssText = only
       ? "display:inline!important;white-space:inherit;font:inherit;color:inherit;overflow-wrap:anywhere"
-      : "display:block!important;min-width:0;margin:.24em 0 .32em;white-space:normal;overflow-wrap:anywhere;font:inherit;font-size:.95em;line-height:1.55;color:inherit;letter-spacing:normal;opacity:.89"
+      : "display:block!important;min-width:0;margin:.18em 0 .16em;white-space:normal;overflow-wrap:anywhere;font:inherit;font-size:.95em;line-height:1.5;color:inherit;letter-spacing:normal;opacity:.91"
+    if (this.break) {
+      this.break.hidden = only
+      box.style.setProperty("display", "inline", "important")
+    }
     if (!only) {
       this.show()
       return

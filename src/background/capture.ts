@@ -8,9 +8,14 @@ interface Capture {
   frameId: number
   token: string
 }
+let session: Capture | undefined
+let closing: Promise<void> | undefined
+const initialized = chrome.storage.session.get("audio").then((value) => {
+  session = value.audio as Capture | undefined
+})
 async function active(): Promise<Capture | undefined> {
-  const { audio } = (await chrome.storage.session.get("audio")) as { audio?: Capture }
-  return audio
+  await initialized
+  return session
 }
 async function deliver(session: Capture, action: Action) {
   const { tabId, frameId } = session
@@ -24,6 +29,14 @@ export async function stopCapture(tabId?: number, reason?: string, frameId?: num
     (frameId !== undefined && ctx.frameId !== frameId)
   )
     return
+  if (session !== ctx) return
+  session = undefined
+  closing = shutdown(ctx, reason).finally(() => {
+    closing = undefined
+  })
+  await closing
+}
+async function shutdown(ctx: Capture, reason?: string) {
   await chrome.storage.session.remove("audio")
   await Promise.allSettled([
     chrome.runtime.sendMessage({ to: "offscreen", cmd: "stop", token: ctx.token }),
@@ -31,8 +44,13 @@ export async function stopCapture(tabId?: number, reason?: string, frameId?: num
     deliver(ctx, { op: "audio", on: false }),
   ])
   if (reason) await deliver(ctx, { op: "problem", error: reason }).catch(() => {})
-  if (!(await active()) && (await chrome.offscreen.hasDocument()))
+  if (!session && (await chrome.offscreen.hasDocument()))
     await chrome.offscreen.closeDocument().catch(() => {})
+}
+export async function resetCapture(tabId: number, frameId?: number) {
+  const ctx = await active()
+  if (!ctx || ctx.tabId !== tabId || ctx.frameId !== frameId) return
+  await send({ to: "offscreen", cmd: "reset", token: ctx.token })
 }
 export async function acceptLine(
   kind: string,
@@ -64,11 +82,26 @@ export async function startCapture(tabId: number, frameId: number) {
     await allowed(speech)
     await allowed(service)
     if (await active()) fail("audioBusy")
+    if (closing) await closing
+    if (speech.url === "http://127.0.0.1:8787/v1/audio/transcriptions" && !speech.key) {
+      try {
+        const r = await fetch("http://127.0.0.1:8787/health", {
+          credentials: "omit",
+          redirect: "error",
+          cache: "no-store",
+          signal: AbortSignal.timeout(1500),
+        })
+        await r.body?.cancel()
+      } catch {
+        fail("speechOffline")
+      }
+    }
     const { active: isActive } = await chrome.tabs.get(tabId)
     if (!isActive) fail("capture")
-    const session = { tabId, frameId, token: crypto.randomUUID() }
-    await chrome.storage.session.set({ audio: session })
+    const ctx = { tabId, frameId, token: crypto.randomUUID() }
+    session = ctx
     try {
+      await chrome.storage.session.set({ audio: ctx })
       if (!(await chrome.offscreen.hasDocument()))
         await chrome.offscreen.createDocument({
           url: "offscreen.html",
@@ -81,12 +114,12 @@ export async function startCapture(tabId: number, frameId: number) {
         to: "offscreen",
         cmd: "start",
         streamId,
-        token: session.token,
+        token: ctx.token,
         speech,
         pair: { from: prefs.from, to: prefs.to },
       })
-      if ((await active())?.token !== session.token) fail("canceled")
-      const applied = await deliver(session, { op: "audio", on: true })
+      if ((await active())?.token !== ctx.token) fail("canceled")
+      const applied = await deliver(ctx, { op: "audio", on: true })
       if (!applied?.ok) fail("capture")
       await chrome.action.setBadgeBackgroundColor({ tabId, color: "#b5532f" })
       await chrome.action.setBadgeText({ tabId, text: "●" })

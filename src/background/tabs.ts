@@ -1,10 +1,10 @@
 import { type Response } from "../core/bridge"
 import { fail } from "../core/errors"
-import { blankStatus, type Action, type Status } from "../core/model"
+import { blankStatus, type Action, type Line, type Status } from "../core/model"
 import { startCapture, stopCapture } from "./capture"
-import { clearCache, settings } from "./store"
+import { allowRetry, settings } from "./store"
 
-type MediaState = Status & { score: number }
+type MediaState = Status & { score: number; frames?: number }
 interface Probe {
   tabId: number
   states: Map<number, MediaState>
@@ -38,6 +38,7 @@ async function deliver<T>(tabId: number, action: Action, frameId = 0, inject = t
 }
 async function probe(tabId: number): Promise<Status> {
   const root = await deliver<MediaState>(tabId, { op: "status" })
+  if (root.frames === 0) return { ...root, frameId: 0 }
   const states = new Map<number, MediaState>([[0, root]])
   const ticket = crypto.randomUUID()
   tickets.set(ticket, { tabId, states })
@@ -65,6 +66,9 @@ async function probe(tabId: number): Promise<Status> {
     frameId: best,
   }
 }
+export function selectedText(tabId: number) {
+  return deliver<string>(tabId, { op: "selected-text" })
+}
 export async function openPDF(value?: string) {
   let suffix = ""
   if (value && /^(?:https?|file):\/\//i.test(value)) {
@@ -88,10 +92,19 @@ export async function tabAction(tabId: number, action: Action, frameId?: number)
   }
   if (action.op === "captions") {
     const target = frameId ?? (await probe(tabId)).frameId ?? 0
+    if (target > 0 && action.on !== false && !action.lines) {
+      const key = await deliver<string>(tabId, { op: "player-key" }, target)
+      if (key) {
+        const lines = await deliver<Line[] | undefined>(tabId, { op: "transcript", key }).catch(
+          () => undefined,
+        )
+        if (lines?.length) action = { ...action, lines }
+      }
+    }
     await deliver(tabId, action, target)
     return probe(tabId)
   }
-  if (action.op === "retry") clearCache()
+  if (action.op === "retry") allowRetry()
   const state = await deliver<Status>(tabId, action, frameId)
   if (action.op === "page") {
     void chrome.tabs

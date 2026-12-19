@@ -57,11 +57,13 @@ try {
       .map((n) => n.name?.value ?? "")
       .join("\n")
   await expect.poll(spoken, { timeout: 17500, intervals: [230, 330, 420] }).toMatch(/train|sunrise/i)
+  const originalMS = Date.now() - t
+  await expect.poll(spoken, { timeout: 16000, intervals: [90, 160, 200] }).toMatch(/列车|火车|河|日出|清晨/)
   const transcript = (await spoken())
     .split("\n")
     .filter((s) => /train|sunrise|列车|火车|河|日出|清晨/.test(s))
   expect(transcript.join(" ")).toMatch(/[\u4e00-\u9fa5]/)
-  record("speech", { time: Date.now() - t, transcript })
+  record("speech", { originalMS, time: Date.now() - t, transcript })
   await shot(h.page, "speech", output)
   await p.getByRole("button", { name: "停止转写" }).click()
   await expect.poll(() => h.worker.evaluate(() => chrome.offscreen.hasDocument())).toBe(false)
@@ -95,7 +97,7 @@ try {
   record("page", { time: Date.now() - page, text })
   await shot(h.page, "page", output)
   await b.locator(".translate-action").click()
-  const opened = h.ctx.waitForEvent("page", (p) => p.url().includes("pdf.html"))
+  const opened = h.ctx.waitForEvent("page")
   await b.getByRole("button", { name: "双页 PDF" }).click()
   const view = await opened
   await view.setViewportSize({ width: 1440, height: 1024 })

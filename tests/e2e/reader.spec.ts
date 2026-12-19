@@ -192,3 +192,55 @@ test("light theme, English, text translation, fallback protocol and reduced moti
     await h.close()
   }
 })
+
+test("a chapter split with BR elements uses the visible range instead of dispatching the entire book", async () => {
+  const h = await rig()
+  try {
+    h.host.pages.set(
+      "/chapter",
+      html(
+        "<main><div id=chapter>" +
+          Array.from({ length: 800 }, (_, i) => "Sentence " + i + ".").join("<br>") +
+          "</div></main>",
+      ),
+    )
+    await h.goto("/chapter")
+    const p = await h.open()
+    await configure(p, h.host.origin + "/v1")
+    const before = await h.page.locator("#chapter").innerHTML()
+    await p.locator(".translate-action").click()
+    await expect(h.page.locator(out).first()).toContainText("Sentence 0")
+    expect(h.host.calls.flatMap((c) => c.texts).length).toBeLessThan(80)
+    await h.page.evaluate(() => scrollTo(0, document.body.scrollHeight))
+    await expect(h.page.locator(out).last()).toContainText("Sentence 799")
+    expect(h.host.calls.flatMap((c) => c.texts).length).toBeLessThan(160)
+    await p.locator(".translate-action").click()
+    await expect(h.page.locator(out)).toHaveCount(0)
+    expect(await h.page.locator("#chapter").innerHTML()).toBe(before)
+  } finally {
+    await h.close()
+  }
+})
+
+test("prioritize real article paragraphs and leave toolbar, sidebar and notifications alone", async () => {
+  const h = await rig()
+  try {
+    h.host.pages.set(
+      "/landmarks",
+      html(
+        "<header>site chrome</header><main><div role=toolbar>toolbar</div><table><tr><td>main chrome</td></tr></table><article><h1>The morning train</h1><div role=button>skip</div><p>All the windows were open.</p><nav>unrelated</nav><p data-private>private note</p></article><aside>sidebar</aside></main>",
+      ),
+    )
+    await h.goto("/landmarks")
+    const p = await h.open()
+    await configure(p, h.host.origin + "/v1")
+    await p.locator(".translate-action").click()
+    await expect(h.page.locator("article " + out)).toHaveCount(2)
+    expect(h.host.calls.flatMap((c) => c.texts).sort()).toEqual([
+      "All the windows were open.",
+      "The morning train",
+    ])
+  } finally {
+    await h.close()
+  }
+})

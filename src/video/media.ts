@@ -12,6 +12,13 @@ const captionSelectors = [
   ".player-timedtext-text-container",
   ".vjs-text-track-display .vjs-text-track-cue",
   ".plyr__caption",
+  ".able-captions",
+  ".mejs__captions-text",
+  ".mejs-captions-text",
+  ".dmp_Subtitle",
+  ".vjs-text-track-cue",
+  ".xgplayer-subtitle",
+  ".caption-visual-line .caption-visual-text",
   ".jw-text-track-cue",
   ".shaka-text-wrapper",
   ".vp-captions .captions-text",
@@ -32,6 +39,8 @@ const players = [
   ".player-view",
   ".watch-video--player-view",
   ".plyr",
+  ".able-wrapper",
+  ".mejs__container",
   ".jwplayer",
   ".shaka-video-container",
   ".vp-player",
@@ -105,24 +114,48 @@ export function preferredTrack(video: HTMLVideoElement, locale: string) {
   const valid = Array.from(video.textTracks).filter(
     (t) => choices.includes(t.kind) && t.label !== "Rove Translate",
   )
-  return (
-    valid.find((t) => t.mode === "showing") ||
-    valid.find((t) => t.language === locale && t.mode !== "disabled") ||
-    valid.find((t) => t.mode === "hidden") ||
+  const requested =
     valid.find((t) => t.language === locale) ||
-    valid[0]
+    valid.find((t) => t.language && t.language.split("-")[0] === locale.split("-")[0])
+  return (
+    valid.find((t) => t.mode === "showing") || requested || valid.find((t) => t.mode === "hidden") || valid[0]
   )
 }
-export function trackLines(track: TextTrack) {
-  const lines: Line[] = []
-  if (track.cues)
-    for (let i = 0; i < track.cues.length; i++) {
-      const cue = track.cues[i] as VTTCue
-      if (typeof cue.text !== "string") continue
-      const text = cleanCue(cue.text)
-      if (text && cue.endTime > cue.startTime) lines.push({ start: cue.startTime, end: cue.endTime, text })
+// Keep native live tracks in the player. Copy only the active lines and the next few cues.
+export function trackWindow(track: TextTrack, time: number) {
+  const current: Line[] = [],
+    next: Line[] = []
+  const cues = track.cues
+  if (!cues?.length) return { current, next }
+  let lo = 0,
+    hi = cues.length
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1
+    if (cues[mid].startTime <= time) lo = mid + 1
+    else hi = mid
+  }
+  function include(item: TextTrackCue, group: Line[]) {
+    const cue = item as VTTCue
+    if (typeof cue.text !== "string" || cue.endTime <= cue.startTime || cue.text.length > 12000) return
+    const text = cleanCue(cue.text)
+    if (text) group.push({ start: cue.startTime, end: cue.endTime, text })
+  }
+  const active = track.activeCues
+  if (active)
+    for (let i = 0; i < Math.min(active.length, 16); i++) {
+      const cue = active[i]
+      if (cue.startTime <= time && time < cue.endTime) include(cue, current)
     }
-  return lines
+  // activeCues can lag by one event during a seek or when a live manifest rotates its window.
+  if (!current.length)
+    for (let i = Math.max(0, lo - 16); i < lo; i++) {
+      if (cues[i].endTime > time) include(cues[i], current)
+    }
+  for (let i = lo; i < Math.min(cues.length, lo + 24) && next.length < 6; i++) {
+    if (cues[i].startTime > time + 18) break
+    include(cues[i], next)
+  }
+  return { current, next }
 }
 export class Mask {
   private hidden = new Map<HTMLElement, () => void>()
