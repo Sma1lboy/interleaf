@@ -1,7 +1,7 @@
 {
   "package": {
-    "bytes": 2576925,
-    "sha256": "d7d93a690303b3d11d8b3f204353a586c796261e1d85ff1e3b6cce846cf3dae5"
+    "bytes": 2577169,
+    "sha256": "3c309cbca7d3cb3c565c776ab969d6fcac938443fc7203e71d1bfdad864c1186"
   },
   "syntheticScroll": {
     "before": {
@@ -163,6 +163,22 @@
       }
     }
   },
+  "pdfMemory": {
+    "before": {
+      "pages": 180,
+      "stableSamples": 17,
+      "medianBufferKiB": 6985,
+      "medianEventListeners": 245,
+      "meanReadyMS": 19
+    },
+    "after": {
+      "pages": 180,
+      "stableSamples": 17,
+      "medianBufferKiB": 475,
+      "medianEventListeners": 68,
+      "meanReadyMS": 20
+    }
+  },
   "repeatedToggles": {
     "browser": "159.0.8154.108",
     "count": 150,
@@ -242,6 +258,73 @@
       "eventListeners": [
         31,
         31
+      ]
+    },
+    "endurance-medium": {
+      "from": "2026-12-19T10:57:23.887Z",
+      "to": "2026-12-19T12:30:33.157Z",
+      "browser": "159.0.8154.108",
+      "durationMS": 5590334,
+      "errors": 0,
+      "sourceBundle": "development",
+      "cycles": 102,
+      "idleMS": 48000,
+      "extraRequestsWhileIdle": 0,
+      "maxBitmaps": 6,
+      "jsHeapKB": [
+        2934,
+        3210
+      ],
+      "nodes": [
+        1481,
+        1493
+      ],
+      "eventListeners": [
+        31,
+        31
+      ]
+    },
+    "playback-continuous": {
+      "from": "2026-12-19T11:30:45.436Z",
+      "to": "2026-12-19T12:23:07.388Z",
+      "browser": "159.0.8154.108",
+      "durationMS": 3142436,
+      "errors": 0,
+      "playbackRate": 2,
+      "clipSeconds": 26.008,
+      "iterations": 240,
+      "pairs": 1200,
+      "submittedTexts": 5,
+      "requests": 2,
+      "nodes": [
+        420,
+        420
+      ],
+      "eventListeners": [
+        56,
+        56
+      ],
+      "restored": true
+    },
+    "pdf-study-sustained": {
+      "from": "2026-12-19T11:46:17.658Z",
+      "to": "2026-12-19T12:51:37.842Z",
+      "browser": "159.0.8154.108",
+      "durationMS": 3920835,
+      "errors": 0,
+      "sourceBundle": ".local/gates/zip-d7d93a690303",
+      "pages": 600,
+      "dwellMS": 6500,
+      "maxBitmaps": 6,
+      "maxPixels": 13508544,
+      "avgReadyMS": 20,
+      "jsHeapKB": [
+        3054,
+        3972
+      ],
+      "eventListeners": [
+        233,
+        333
       ]
     }
   }
