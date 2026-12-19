@@ -443,6 +443,45 @@
         51,
         60
       ]
+    },
+    "audio-playback-release": {
+      "from": "2026-12-19T19:55:36.195Z",
+      "to": "2026-12-19T21:22:32.509Z",
+      "browser": "159.0.8154.108",
+      "durationMS": 5217329,
+      "errors": 0,
+      "sourceBundle": ".local/gates/zip-3c309cbca7d3",
+      "segments": 1000,
+      "captured": 1000,
+      "translated": 1000,
+      "clipPeakBytes": 108204,
+      "stopped": true,
+      "observedMedianMS": 311,
+      "observedP95MS": 465
+    },
+    "endurance-handoff": {
+      "from": "2026-12-19T21:22:51.654Z",
+      "to": "2026-12-19T21:36:16.046Z",
+      "browser": "159.0.8154.108",
+      "durationMS": 805193,
+      "errors": 0,
+      "sourceBundle": "zip-3c309cbca7d3",
+      "cycles": 10,
+      "idleMS": 74000,
+      "extraRequestsWhileIdle": 0,
+      "maxBitmaps": 6,
+      "jsHeapKB": [
+        2939,
+        3157
+      ],
+      "nodes": [
+        1481,
+        1491
+      ],
+      "eventListeners": [
+        31,
+        31
+      ]
     }
   }
 }

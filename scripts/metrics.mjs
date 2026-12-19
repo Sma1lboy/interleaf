@@ -99,7 +99,12 @@ function duration(name) {
     }
   return {
     ...common,
-    sourceBundle: name === "endurance-release" ? "zip-d360405bf961" : "development",
+    sourceBundle:
+      name === "endurance-release"
+        ? "zip-d360405bf961"
+        : name === "endurance-handoff"
+          ? "zip-3c309cbca7d3"
+          : "development",
     cycles: end.passed,
     idleMS: rows[0].idle,
     extraRequestsWhileIdle: samples.reduce((a, s) => a + s.extra, 0),
@@ -189,6 +194,7 @@ const metrics = {
       "pdf-study-sustained",
       "pdf-study-release",
       "audio-playback-release",
+      "endurance-handoff",
     ]
       .map((n) => [n, duration(n)])
       .filter(([, r]) => r),
