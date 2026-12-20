@@ -10,6 +10,19 @@ const data = await readFile(zip)
 const sha256 = createHash("sha256").update(data).digest("hex")
 assert.equal((await readFile(zip + ".sha256", "utf8")).split(" ")[0], sha256)
 const files = unzipSync(data)
+const adapter = "artifacts/rove-index-helper-" + pkg.version + ".zip"
+const archive = await readFile(adapter)
+assert.equal(
+  (await readFile(adapter + ".sha256", "utf8")).split(" ")[0],
+  createHash("sha256").update(archive).digest("hex"),
+)
+const helper = unzipSync(archive)
+assert.deepEqual(Object.keys(helper).sort(), [
+  "Start-Index.command",
+  "docs/index-helper.md",
+  "scripts/index-translate.mjs",
+])
+for (const [name, bytes] of Object.entries(helper)) assert.deepEqual(Buffer.from(bytes), await readFile(name))
 const local = (await readdir("dist", { recursive: true, withFileTypes: true }))
   .filter((d) => d.isFile() && !d.name.startsWith("."))
   .map((d) => relative("dist", resolve(d.parentPath, d.name)).split(sep).join("/"))
@@ -17,6 +30,11 @@ assert.deepEqual(Object.keys(files).sort(), local.sort())
 const manifest = JSON.parse(Buffer.from(files["manifest.json"]).toString("utf8"))
 assert.equal(manifest.version, pkg.version)
 assert.equal(manifest.manifest_version, 3)
+const dock = manifest.content_scripts.find((c) => c.js.includes("float.js"))
+assert.ok(dock && !dock.all_frames && dock.run_at === "document_idle")
+assert.deepEqual(manifest.host_permissions, ["http://127.0.0.1/*", "http://localhost/*"])
+assert.ok(!Buffer.from(files["content.js"]).toString("utf8").includes("translate.googleapis.com"))
+assert.ok(!Buffer.from(files["float.js"]).toString("utf8").includes("translate.googleapis.com"))
 for (const name of [
   manifest.action.default_popup,
   manifest.options_page,
@@ -68,6 +86,7 @@ console.log(
       size: data.length,
       files: local.length,
       startup: files["content.js"].length,
+      floating: files["float.js"].length,
       extracted: install,
     },
     null,

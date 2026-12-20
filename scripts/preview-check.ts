@@ -1,7 +1,7 @@
 import { expect, type Page, type BrowserContext } from "@playwright/test"
 import { mkdirSync } from "node:fs"
 import { localService } from "../src/core/model"
-export async function verify(ctx: BrowserContext, tab: Page, id: string) {
+export async function verify(ctx: BrowserContext, tab: Page, id: string, free = false) {
   const folder = ".local/demo-shots/"
   mkdirSync(folder, { recursive: true })
   const logs: string[] = []
@@ -41,8 +41,13 @@ export async function verify(ctx: BrowserContext, tab: Page, id: string) {
   let p = await panel()
   await shot(p, "setup")
   await expect(p.getByLabel("API Endpoint")).toHaveValue(localService.url)
+  if (free) {
+    await p.getByRole("button", { name: "免费接口", exact: true }).click()
+    await p.getByRole("radio", { name: "Google", exact: true }).check()
+  }
   await p.getByRole("button", { name: "保存", exact: true }).click()
   await expect(p.locator(".tools")).toBeVisible()
+  if (free) await expect(p.locator(".status")).toContainText("Google")
   await shot(p, "main")
   await p.locator(".translate-action").click()
   await expect(tab.locator("article h1 [data-rove-translate=line]")).toHaveText(/[\u4e00-\u9fff]/, {
@@ -106,6 +111,7 @@ export async function verify(ctx: BrowserContext, tab: Page, id: string) {
   expect(logs).toEqual([])
   console.log(
     "Preview verified through the toolbar, input shortcut, subtitle toggle and PDF viewer.",
+    free ? "Google" : "Custom API",
     ctx.browser()?.version(),
   )
 }

@@ -158,7 +158,8 @@ try {
       ),
     )
     .toBe(0)
-  await expect(page.locator("[data-rove-translate]")).toHaveCount(0)
+  await expect(page.locator("[data-rove-translate]:not([data-rove-translate=float])")).toHaveCount(0)
+  await expect(page.locator("[data-rove-translate=float]")).toHaveCount(1)
   expect(invalid).toEqual([])
   expect(errors).toEqual([])
   times.sort((a, b) => a - b)

@@ -1,7 +1,7 @@
 import type { Request, Answer } from "../core/bridge"
 import { codeOf, fail } from "../core/errors"
 import { validPair } from "../core/model"
-import { getQueue } from "./store"
+import { getQueue, settings } from "./store"
 
 export function extensionPage(sender: chrome.runtime.MessageSender | undefined) {
   return sender?.id === chrome.runtime.id && !!sender.url?.startsWith(chrome.runtime.getURL(""))
@@ -34,6 +34,7 @@ export function openPort(port: chrome.runtime.Port) {
       if (!extensionPage(client) && (!client.tab || r.purpose === "pdf" || r.purpose === "text"))
         fail("access")
       const queue = await getQueue()
+      if (r.revision !== (await settings()).prefs.revision) fail("canceled")
       const text = await queue.request(r.text, r, r.purpose, controller.signal, scope)
       send({ id: r.id, text })
     } catch (error) {

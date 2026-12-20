@@ -1,0 +1,337 @@
+{
+  "setup": {
+    "width": 320,
+    "height": 498,
+    "file": "setup.png"
+  },
+  "list": {
+    "width": 320,
+    "height": 433,
+    "file": "list.png"
+  },
+  "deeplx": {
+    "width": 320,
+    "height": 433,
+    "file": "deeplx.png"
+  },
+  "free-google": {
+    "width": 320,
+    "height": 470,
+    "file": "free-google.png"
+  },
+  "free-mymemory": {
+    "width": 320,
+    "height": 470,
+    "file": "free-mymemory.png"
+  },
+  "free-apertium": {
+    "width": 320,
+    "height": 510,
+    "file": "free-apertium.png"
+  },
+  "free-index": {
+    "width": 320,
+    "height": 470,
+    "file": "free-index.png"
+  },
+  "transcribe": {
+    "width": 320,
+    "height": 354,
+    "file": "transcribe.png"
+  },
+  "preferences": {
+    "width": 320,
+    "height": 348,
+    "file": "preferences.png"
+  },
+  "main": {
+    "width": 320,
+    "height": 352,
+    "file": "main.png"
+  },
+  "text": {
+    "width": 320,
+    "height": 318,
+    "file": "text.png"
+  },
+  "sample": {
+    "width": 1360,
+    "height": 875,
+    "file": "sample.webp"
+  },
+  "float-open": {
+    "width": 1360,
+    "height": 875,
+    "file": "float-open.webp"
+  },
+  "float-active": {
+    "width": 1360,
+    "height": 875,
+    "file": "float-active.webp"
+  },
+  "sample-translated": {
+    "width": 1360,
+    "height": 875,
+    "file": "sample-translated.webp"
+  },
+  "page-active": {
+    "width": 320,
+    "height": 352,
+    "file": "page-active.png"
+  },
+  "translated": {
+    "width": 1360,
+    "height": 875,
+    "file": "translated.webp"
+  },
+  "read-narrow": {
+    "width": 390,
+    "height": 844,
+    "file": "read-narrow.webp"
+  },
+  "selection": {
+    "width": 1360,
+    "height": 875,
+    "file": "selection.webp"
+  },
+  "sample-hidden": {
+    "width": 1360,
+    "height": 875,
+    "file": "sample-hidden.webp"
+  },
+  "restore": {
+    "width": 320,
+    "height": 390,
+    "file": "restore.png"
+  },
+  "hidden-sites": {
+    "width": 320,
+    "height": 386,
+    "file": "hidden-sites.png"
+  },
+  "input-start": {
+    "width": 1360,
+    "height": 875,
+    "file": "input-start.webp"
+  },
+  "input": {
+    "width": 1360,
+    "height": 875,
+    "file": "input.webp"
+  },
+  "input-narrow": {
+    "width": 390,
+    "height": 844,
+    "file": "input-narrow.webp"
+  },
+  "document": {
+    "width": 1360,
+    "height": 875,
+    "file": "document.webp"
+  },
+  "video-open": {
+    "width": 320,
+    "height": 445,
+    "file": "video-open.png"
+  },
+  "import": {
+    "width": 320,
+    "height": 445,
+    "file": "import.png"
+  },
+  "cc-active": {
+    "width": 320,
+    "height": 352,
+    "file": "cc-active.png"
+  },
+  "film": {
+    "width": 1360,
+    "height": 875,
+    "file": "film.webp"
+  },
+  "video-narrow": {
+    "width": 390,
+    "height": 844,
+    "file": "video-narrow.webp"
+  },
+  "audio-popup": {
+    "width": 320,
+    "height": 445,
+    "file": "audio-popup.png"
+  },
+  "speech": {
+    "width": 1360,
+    "height": 875,
+    "file": "speech.webp"
+  },
+  "pdf-popup": {
+    "width": 320,
+    "height": 266,
+    "file": "pdf-popup.png"
+  },
+  "options": {
+    "width": 1040,
+    "height": 685,
+    "file": "options.webp"
+  },
+  "empty": {
+    "width": 1360,
+    "height": 950,
+    "file": "empty.webp"
+  },
+  "pdf": {
+    "width": 1360,
+    "height": 950,
+    "file": "pdf.webp"
+  },
+  "paragraph": {
+    "width": 1360,
+    "height": 950,
+    "file": "paragraph.webp"
+  },
+  "reader-narrow": {
+    "width": 390,
+    "height": 844,
+    "file": "reader-narrow.webp"
+  },
+  "scan-limited": {
+    "width": 1360,
+    "height": 950,
+    "file": "scan-limited.webp"
+  },
+  "pdf-confirm": {
+    "width": 1360,
+    "height": 950,
+    "file": "pdf-confirm.webp"
+  },
+  "scan-prompt": {
+    "width": 1360,
+    "height": 950,
+    "file": "scan-prompt.webp"
+  },
+  "scan": {
+    "width": 1360,
+    "height": 950,
+    "file": "scan.webp"
+  },
+  "setup-light": {
+    "width": 320,
+    "height": 498,
+    "file": "setup-light.png"
+  },
+  "list-light": {
+    "width": 320,
+    "height": 433,
+    "file": "list-light.png"
+  },
+  "deeplx-light": {
+    "width": 320,
+    "height": 433,
+    "file": "deeplx-light.png"
+  },
+  "free-google-light": {
+    "width": 320,
+    "height": 470,
+    "file": "free-google-light.png"
+  },
+  "free-mymemory-light": {
+    "width": 320,
+    "height": 470,
+    "file": "free-mymemory-light.png"
+  },
+  "free-apertium-light": {
+    "width": 320,
+    "height": 510,
+    "file": "free-apertium-light.png"
+  },
+  "free-index-light": {
+    "width": 320,
+    "height": 470,
+    "file": "free-index-light.png"
+  },
+  "transcribe-light": {
+    "width": 320,
+    "height": 354,
+    "file": "transcribe-light.png"
+  },
+  "preferences-light": {
+    "width": 320,
+    "height": 348,
+    "file": "preferences-light.png"
+  },
+  "main-light": {
+    "width": 320,
+    "height": 352,
+    "file": "main-light.png"
+  },
+  "text-light": {
+    "width": 320,
+    "height": 318,
+    "file": "text-light.png"
+  },
+  "sample-light": {
+    "width": 1360,
+    "height": 875,
+    "file": "sample-light.webp"
+  },
+  "float-open-light": {
+    "width": 1360,
+    "height": 875,
+    "file": "float-open-light.webp"
+  },
+  "float-active-light": {
+    "width": 1360,
+    "height": 875,
+    "file": "float-active-light.webp"
+  },
+  "sample-translated-light": {
+    "width": 1360,
+    "height": 875,
+    "file": "sample-translated-light.webp"
+  },
+  "page-active-light": {
+    "width": 320,
+    "height": 352,
+    "file": "page-active-light.png"
+  },
+  "restore-light": {
+    "width": 320,
+    "height": 390,
+    "file": "restore-light.png"
+  },
+  "hidden-sites-light": {
+    "width": 320,
+    "height": 386,
+    "file": "hidden-sites-light.png"
+  },
+  "video-open-light": {
+    "width": 320,
+    "height": 445,
+    "file": "video-open-light.png"
+  },
+  "import-light": {
+    "width": 320,
+    "height": 445,
+    "file": "import-light.png"
+  },
+  "cc-active-light": {
+    "width": 320,
+    "height": 352,
+    "file": "cc-active-light.png"
+  },
+  "audio-popup-light": {
+    "width": 320,
+    "height": 445,
+    "file": "audio-popup-light.png"
+  },
+  "pdf-popup-light": {
+    "width": 320,
+    "height": 266,
+    "file": "pdf-popup-light.png"
+  },
+  "options-light": {
+    "width": 1040,
+    "height": 685,
+    "file": "options-light.webp"
+  }
+}

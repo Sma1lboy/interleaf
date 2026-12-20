@@ -461,6 +461,78 @@ textarea:focus {
 .heading .select {
   flex: none;
 }
+.protocol-row,
+.direction-row {
+  justify-content: space-between;
+  gap: 6px;
+  margin: 0 0 10px;
+  min-height: 30px;
+}
+.protocol-row .select,
+.direction-row .select {
+  max-width: 64%;
+}
+.services {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.service-option {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-sm);
+  min-height: 41px;
+  padding: 7px 9px;
+  gap: 8px;
+}
+.service-option .meta {
+  text-align: right;
+  font-size: 12px;
+}
+.service-option:hover {
+  background: var(--hover);
+}
+.service-option:has(:checked) {
+  border-color: color-mix(in srgb, var(--accent) 56%, var(--paper));
+  background: var(--accent-soft);
+}
+.service-option input {
+  accent-color: var(--accent);
+  margin: 0;
+  width: 14px;
+  height: 14px;
+  cursor: pointer;
+  flex: none;
+}
+.service-option:has(:focus-visible) {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+.service-label {
+  font-weight: 500;
+  white-space: nowrap;
+}
+.free-fields .hint {
+  line-height: 1.65;
+  word-break: normal;
+}
+.destination {
+  display: block;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 339px) {
+  .heading {
+    gap: 4px;
+  }
+  .heading .segment button {
+    padding-inline: 7px;
+  }
+  .service-option {
+    gap: 6px;
+  }
+}
 .field-block {
   display: flex;
   flex-direction: column;

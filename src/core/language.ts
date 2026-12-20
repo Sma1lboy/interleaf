@@ -61,17 +61,24 @@ export function inputPair(text: string, prefs: Preferences): Pair {
     !/[^\p{ASCII}\p{P}\s\p{Script=Han}]/u.test(text)
   return { from: "auto", to: matches || latinEnglish ? reverse : prefs.to }
 }
-export function pieces(text: string, cap = 2100): string[] {
-  if (text.length <= cap) return [text]
+export function pieces(text: string, cap = 2100, maxBytes?: number): string[] {
+  if (text.length <= cap && (!maxBytes || text.length * 3 <= maxBytes)) return [text]
+  const encoder = maxBytes ? new TextEncoder() : undefined
+  const scratch = maxBytes ? new Uint8Array(maxBytes) : undefined
   const out: string[] = []
   let at = 0
-  while (text.length - at > cap) {
-    const window = text.slice(at, at + cap)
+  while (at < text.length) {
+    let window = text.slice(at, at + cap)
+    if (encoder && scratch) window = window.slice(0, encoder.encodeInto(window, scratch).read)
+    if (at + window.length === text.length) break
+    if (/[\uD800-\uDBFF]/u.test(window.at(-1) ?? "")) window = window.slice(0, -1)
+    if (!window.length) throw new RangeError("chunk too small for a character")
     let end = 0
     for (const m of window.matchAll(/[。！？\n]|[.!?;]\s+/gu)) end = m.index! + m[0].length
-    if (end < cap / 2) end = window.lastIndexOf(" ") + 1
-    if (end < cap / 2) end = cap
-    if (/[\uD800-\uDBFF]/u.test(window[end - 1])) end--
+    if (end < window.length / 2) end = window.lastIndexOf(" ") + 1
+    if (end < window.length / 2) end = window.length
+    const partial = window.slice(0, end).match(/⟦\/?\d*$/u)
+    if (partial?.index) end = partial.index
     out.push(text.slice(at, at + end))
     at += end
   }

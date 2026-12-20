@@ -1,6 +1,6 @@
 const guide = document.getElementById("guide")
 const help = {
-  read: "打开扩展，保存自己的接口，再点「翻译网页」。也可以按 ⌥ ⇧ A。",
+  read: "首次选择免费接口或保存自己的 API。点击右侧悬浮按钮翻译网页，再点一次恢复原文。",
   input: "在输入框末尾连按三次空格。翻译过程中按 Esc 可取消。",
   pdf: "打开样例 PDF，在扩展中点「对照翻译 PDF」。",
   video: "播放视频，然后在扩展里开启「视频字幕」。",

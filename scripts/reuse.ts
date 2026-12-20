@@ -48,7 +48,8 @@ try {
     await cc.click()
     await expect(cc).toHaveAttribute("aria-checked", "false")
     await act.click()
-    await expect(h.page.locator("[data-rove-translate]")).toHaveCount(0)
+    await expect(h.page.locator("[data-rove-translate]:not([data-rove-translate=float])")).toHaveCount(0)
+    await expect(h.page.locator("[data-rove-translate=float]")).toHaveCount(1)
     expect(await h.page.locator("main").innerHTML()).toBe(initial)
     if (i % 10 === 0 || i === count) await measure(i)
   }

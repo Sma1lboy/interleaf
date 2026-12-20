@@ -183,7 +183,7 @@ export class InputTranslator {
     }
     const { prefs } = info
     const tr = localize(prefs.locale)
-    const pair = inputPair(before, prefs)
+    const pair = info.limitedPairs ? { from: prefs.from, to: prefs.to } : inputPair(before, prefs)
     try {
       if (!info.ready) {
         this.config()
@@ -209,7 +209,12 @@ export class InputTranslator {
         },
         { once: true },
       )
-      const translated = await translateText(before.trim(), pair, "input", signal)
+      const translated = await translateText(
+        before.trim(),
+        { ...pair, revision: prefs.revision },
+        "input",
+        signal,
+      )
       const output =
         before.slice(0, before.length - before.trimStart().length) +
         translated +

@@ -1,5 +1,6 @@
 import { send, translateText } from "../core/bridge"
 import { codeOf, explain, fail } from "../core/errors"
+import { apertiumLanguages, apertiumSources, freeSources, isFree } from "../core/free"
 import {
   blankStatus,
   defaults,
@@ -95,6 +96,34 @@ function settings(speech = false) {
 }
 function languagePair() {
   const { locale } = info.prefs
+  if (info.service?.protocol === "apertium") {
+    const choices = langOptions(locale, false)
+    const left = pick(
+      info.prefs.from,
+      choices.filter(([id]) => apertiumLanguages.includes(id as Language)),
+      tr("原文语言", "Source language"),
+    )
+    const right = pick(info.prefs.to, [], tr("译文语言", "Target language"))
+    const render = (from: Language, to: Language) => {
+      const targets = apertiumSources(from)
+      if (!targets.includes(to)) to = targets[0]
+      left.select.value = from
+      right.select.replaceChildren(
+        ...choices
+          .filter(([id]) => targets.includes(id as Language))
+          .map(([id, name]) => new Option(name, id)),
+      )
+      right.select.value = to
+      if (info.prefs.from !== from || info.prefs.to !== to) void change({ from, to })
+    }
+    render(info.prefs.from as Language, info.prefs.to)
+    left.select.onchange = () => render(left.select.value as Language, info.prefs.to)
+    right.select.onchange = () => render(info.prefs.from as Language, right.select.value as Language)
+    const swap = iconBtn("swap", tr("交换语言", "Swap languages"), () =>
+      render(info.prefs.to, info.prefs.from as Language),
+    )
+    return div("pair", left.box, swap, right.box)
+  }
   const from = pick(info.prefs.from, langOptions(locale, true), tr("原文语言", "Source language"))
   const to = pick(info.prefs.to, langOptions(locale, false), tr("译文语言", "Target language"))
   function apply(source: Source, target: Language) {
@@ -335,16 +364,43 @@ function main() {
   openPDF.append(icon("external", 16))
   const pdfRow = div("row", openPDF)
   const tools = isPDF ? div("tools", pdfRow) : div("tools", display, inputRow, videoRow, more, pdfRow)
+  if (!isPDF && prefs.floating) {
+    const site = (show = false) =>
+      chrome.tabs.sendMessage(tabId, { kind: "float-site", show }, { frameId: 0 }) as Promise<{
+        hidden: boolean
+      }>
+    const restore = button(
+      tr("在本站显示悬浮按钮", "Show button on this site"),
+      "row row-action full",
+      async () => {
+        try {
+          if ((await site(true)).hidden) fail("access")
+          restore.remove()
+        } catch (e) {
+          message(e)
+        }
+      },
+      "eye",
+    )
+    void site()
+      .then((result) => {
+        if (result?.hidden && tools.isConnected) tools.append(restore)
+      })
+      .catch(() => {})
+  }
   const model = button(
-    info.service?.model && info.service.protocol === "chat"
-      ? info.service.model
-      : info.service?.protocol === "list"
-        ? tr("自定义接口", "Custom API")
-        : "DeepLX",
+    info.service && isFree(info.service.protocol)
+      ? freeSources[info.service.protocol].name + tr(" · 免费", " · Free")
+      : info.service?.model && info.service.protocol === "chat"
+        ? info.service.model
+        : info.service?.protocol === "list"
+          ? tr("自定义接口", "Custom API")
+          : "DeepLX",
     "row-action mono",
     () => settings(),
   )
   model.title = tr("更改翻译接口", "Change API endpoint")
+  model.append(icon("right", 12))
   const dot = span("dot", "○")
   const count = span("meta")
   const retry = button(tr("重试", "Retry"), "link", () => void perform({ op: "retry" }))

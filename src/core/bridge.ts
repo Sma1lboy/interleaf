@@ -46,7 +46,7 @@ function connect() {
 }
 export function translateText(
   text: string,
-  { from, to }: Pair,
+  { from, to, revision }: Pair,
   purpose: Purpose,
   signal?: AbortSignal,
 ): Promise<string> {
@@ -77,7 +77,7 @@ export function translateText(
     signal?.addEventListener("abort", stop, { once: true })
     pending.set(id, { complete: done })
     try {
-      connect().postMessage({ id, purpose, from, to, text } satisfies Request)
+      connect().postMessage({ id, purpose, from, to, revision, text } satisfies Request)
     } catch {
       done({ id, error: "disconnected" })
     }

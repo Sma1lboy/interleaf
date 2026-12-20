@@ -1,6 +1,14 @@
 import { normalize, originPermission } from "../core/endpoint"
 import { fail } from "../core/errors"
-import { defaults, validPrefs, type Settings, type Endpoint, type Preferences } from "../core/model"
+import { isFree, usesPublicCors, apertiumSources } from "../core/free"
+import {
+  defaults,
+  validPrefs,
+  sameEndpoint,
+  type Settings,
+  type Endpoint,
+  type Preferences,
+} from "../core/model"
 import { TranslationQueue } from "./queue"
 
 const ready = chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" })
@@ -13,7 +21,12 @@ export function settings(): Promise<Settings> {
     const { settings } = (await chrome.storage.local.get("settings")) as { settings?: Settings }
     return settings
       ? {
-          service: settings.service ?? null,
+          service:
+            settings.service && isFree(settings.service.protocol)
+              ? normalize(settings.service)
+              : (settings.service ?? null),
+          ...(settings.custom && !isFree(settings.custom.protocol) ? { custom: settings.custom } : {}),
+          ...(settings.previousPair ? { previousPair: settings.previousPair } : {}),
           speech: settings.speech ?? null,
           prefs: { ...defaults.prefs, ...settings.prefs },
         }
@@ -22,6 +35,8 @@ export function settings(): Promise<Settings> {
   return current
 }
 export async function allowed(endpoint: Endpoint) {
+  // The three remote presets allow uncredentialed CORS. No new host permission is necessary.
+  if (usesPublicCors(endpoint)) return
   if (!(await chrome.permissions.contains({ origins: [originPermission(endpoint.url)] }))) fail("access")
 }
 export function clearCache() {
@@ -48,15 +63,37 @@ export function getQueue(): Promise<TranslationQueue> {
   })
   return opening
 }
-export async function save(value: Settings) {
+let writing = Promise.resolve()
+function serialize<T>(fn: () => Promise<T>) {
+  const next = writing.then(fn)
+  writing = next.then(
+    () => {},
+    () => {},
+  )
+  return next
+}
+export function save(value: Settings) {
+  return serialize(() => writeSettings(value))
+}
+async function writeSettings(value: Settings) {
   if (!validPrefs(value.prefs)) fail("params")
   const info: Settings = {
     service: value.service ? normalize(value.service) : null,
     speech: value.speech ? normalize(value.speech) : null,
-    prefs: value.prefs,
+    prefs: { ...value.prefs },
   }
   const previous = await settings()
-  const changed = JSON.stringify(previous.service) !== JSON.stringify(info.service)
+  if (info.service && isFree(info.service.protocol)) {
+    const custom = previous.service && !isFree(previous.service.protocol) ? previous.service : previous.custom
+    if (custom) info.custom = custom
+  }
+  if (info.service?.protocol === "apertium") {
+    if (info.prefs.from === "auto" || !apertiumSources(info.prefs.to).includes(info.prefs.from)) fail("pair")
+    const { from, to } = previous.prefs
+    info.previousPair = previous.previousPair ?? { from, to }
+  }
+  const changed = !sameEndpoint(previous.service, info.service)
+  info.prefs.revision = (previous.prefs.revision ?? 0) + Number(changed)
   for (const entry of [info.service, info.speech]) if (entry) await allowed(entry)
   await chrome.storage.local.set({ settings: info })
   current = Promise.resolve(info)
@@ -64,9 +101,19 @@ export async function save(value: Settings) {
   else allowRetry()
   return info
 }
-export async function updatePrefs(prefs: Preferences) {
+export function updatePrefs(prefs: Preferences) {
+  return serialize(() => writePrefs(prefs))
+}
+async function writePrefs(prefs: Preferences) {
   if (!validPrefs(prefs)) fail("params")
-  const info = { ...(await settings()), prefs }
+  const previous = await settings()
+  if (prefs.revision !== previous.prefs.revision) fail("canceled")
+  const info = { ...previous, prefs }
+  if (
+    info.service?.protocol === "apertium" &&
+    (prefs.from === "auto" || !apertiumSources(prefs.to).includes(prefs.from))
+  )
+    fail("pair")
   await chrome.storage.local.set({ settings: info })
   current = Promise.resolve(info)
   return info

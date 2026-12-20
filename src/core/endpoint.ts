@@ -1,4 +1,5 @@
 import { fail } from "./errors"
+import { freeService, isFree } from "./free"
 import type { Endpoint, Service } from "./model"
 const local = new Set(["localhost", "127.0.0.1", "[::1]"])
 export function endpointURL(value: string): URL {
@@ -22,7 +23,10 @@ export function originPermission(value: string): string {
   const u = endpointURL(value)
   return u.protocol + "//" + u.hostname + "/*"
 }
-export function normalize<T extends Endpoint>(entry: T): T {
+export function normalize(entry: Service): Service
+export function normalize(entry: Endpoint): Endpoint
+export function normalize(entry: Endpoint): Endpoint {
+  if ("protocol" in entry && isFree(entry.protocol)) return freeService(entry.protocol)
   const u = endpointURL(entry.url)
   const model = entry.model.trim()
   const key = entry.key.trim()
@@ -33,6 +37,7 @@ export function normalize<T extends Endpoint>(entry: T): T {
   return { ...entry, url: u.href, model, key }
 }
 export function resolveAPI(service: Service) {
+  if (isFree(service.protocol)) return { url: freeService(service.protocol).url, format: service.protocol }
   const u = endpointURL(service.url)
   if (service.protocol !== "chat") return { url: u.href, format: service.protocol }
   const path = u.pathname.replace(/\/+$/, "")

@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "minimum_chrome_version": "137",
   "name": "Rove Translate",
-  "version": "0.1.0",
-  "description": "用自己的 API 阅读双语网页、翻译输入框、左右对照 PDF 和视频字幕。",
+  "version": "0.2.0",
+  "description": "用免费接口或自己的 API 翻译网页、输入框、双页 PDF 和视频字幕。点击网页右侧按钮即可对照阅读。",
   "icons": {"16":"icons/16.png","32":"icons/32.png","48":"icons/48.png","128":"icons/128.png"},
   "action": {
     "default_title": "Rove Translate",
@@ -21,6 +21,10 @@
     "all_frames": true,
     "match_about_blank": true,
     "run_at": "document_start"
+  }, {
+    "matches": ["https://*/*","http://*/*"],
+    "js": ["float.js"],
+    "run_at": "document_idle"
   }],
   "web_accessible_resources": [{
     "resources":["engine.js"],

@@ -1,5 +1,6 @@
-import { codeOf, fail } from "../core/errors"
-import { pieces } from "../core/language"
+import { codeOf, fail, type Fault } from "../core/errors"
+import { pieces, scriptOf } from "../core/language"
+import { isFree, freeSources } from "../core/free"
 import type { Service, Pair, Purpose } from "../core/model"
 import { translate, type Run } from "./transport"
 
@@ -45,7 +46,10 @@ class Memory {
 }
 function delay(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
-    const id = setTimeout(resolve, ms)
+    const id = setTimeout(() => {
+      signal.removeEventListener("abort", stop)
+      resolve()
+    }, ms)
     const stop = () => {
       clearTimeout(id)
       reject(new Error("canceled"))
@@ -60,14 +64,15 @@ export class TranslationQueue {
   private batches = new Set<Batch>()
   private timer?: ReturnType<typeof setTimeout>
   private closed = false
-  private notBefore = 0
-  private blocked?: string
+  private cooldown?: { until: number; reason: Fault }
+  private nextRequest = 0
+  private blocked?: Fault
   constructor(
     private service: Service,
     private run: Run = translate,
   ) {}
   retry() {
-    this.notBefore = 0
+    this.cooldown = undefined
     this.blocked = undefined
   }
   reset() {
@@ -80,9 +85,17 @@ export class TranslationQueue {
   get size() {
     return this.jobs.size
   }
+  private refusal() {
+    if (this.cooldown && performance.now() >= this.cooldown.until) this.cooldown = undefined
+    return this.blocked ?? this.cooldown?.reason
+  }
   async request(text: string, pair: Pair, purpose: Purpose, signal: AbortSignal, scope = "") {
     if (signal.aborted || this.closed) fail("canceled")
-    const parts = pieces(text, purpose === "caption" ? 700 : 2100)
+    const parts = pieces(
+      text,
+      purpose === "caption" ? 700 : 2100,
+      this.service.protocol === "mymemory" ? 500 : undefined,
+    )
     const outputs = await Promise.all(
       parts.map((part) => this.enqueue(part.trim(), pair, purpose, signal, scope)),
     )
@@ -102,12 +115,13 @@ export class TranslationQueue {
     scope: string,
   ): Promise<string> {
     if (!text) return Promise.resolve("")
-    const group = JSON.stringify([scope, purpose, pair.from, pair.to])
+    const script = this.service.protocol === "google" && pair.from === "auto" ? scriptOf(text) : null
+    const group = JSON.stringify([scope, purpose, pair.from, pair.to, script])
     const key = group + text
     const saved = this.cache.get(key)
     if (saved !== undefined) return Promise.resolve(saved)
-    if (this.blocked) return Promise.reject(new Error(this.blocked))
-    if (Date.now() < this.notBefore) return Promise.reject(new Error("rate"))
+    const refusal = this.refusal()
+    if (refusal) return Promise.reject(new Error(refusal))
     if (this.jobs.size >= 1000) return Promise.reject(new Error("rate"))
     let job = this.jobs.get(key)
     if (!job) {
@@ -153,14 +167,23 @@ export class TranslationQueue {
       .filter((j) => !j.batch)
       .sort((a, b) => a.priority - b.priority)
     while (todo.length && this.batches.size < 4) {
+      // Leave waiting jobs unassigned so a newly visible caption or a keystroke gets the next slot.
+      const wait = this.nextRequest - performance.now()
+      if (wait > 0) {
+        this.schedule(Math.ceil(wait))
+        return
+      }
       const first = todo.shift()!
       if (first.priority === 2 && this.batches.size >= 3) return
-      const cap = this.service.protocol === "deeplx" ? 1 : maxCount[first.purpose]
+      const id = this.service.protocol
+      const maximum = isFree(id) ? freeSources[id].batch : id === "deeplx" ? 1 : 8
+      const cap =
+        id === "google" && /[\r\n]/.test(first.text) ? 1 : Math.min(maximum, maxCount[first.purpose])
       const items = [first]
       let chars = first.text.length
       for (let i = 0; i < todo.length && items.length < cap;) {
         const next = todo[i]
-        if (first.group !== next.group) {
+        if (first.group !== next.group || (id === "google" && /[\r\n]/.test(next.text))) {
           i++
           continue
         }
@@ -181,12 +204,23 @@ export class TranslationQueue {
     if (signal.aborted || this.closed) return
     items = items.filter((job) => job.waiters.size > 0)
     if (!items.length) return
-    if (this.blocked || this.notBefore > Date.now()) {
-      for (const job of items) this.finish(job, null, new Error(this.blocked || "rate"))
+    const refusal = this.refusal()
+    if (refusal) {
+      for (const job of items) this.finish(job, null, new Error(refusal))
       return
     }
     const { purpose, from, to } = items[0]
     try {
+      const id = this.service.protocol
+      if (isFree(id)) {
+        while (this.nextRequest > performance.now()) await delay(this.nextRequest - performance.now(), signal)
+        if (signal.aborted || this.closed) return
+        const stopped = this.refusal()
+        if (stopped) fail(stopped)
+        items = items.filter((j) => j.waiters.size)
+        if (!items.length) return
+        this.nextRequest = performance.now() + freeSources[id].gap
+      }
       const values = await this.run(
         this.service,
         { purpose, from, to, texts: items.map((j) => j.text) },
@@ -207,9 +241,13 @@ export class TranslationQueue {
         await delay(400, signal).catch(() => {})
         return this.dispatch(items, signal, false)
       }
-      if (reason === "rate") this.notBefore = Date.now() + 9000
+      if (reason === "rate" || reason === "quota" || reason === "indexOffline" || reason === "free")
+        this.cooldown = {
+          reason,
+          until: performance.now() + (reason === "quota" ? 60000 : reason === "indexOffline" ? 1800 : 9000),
+        }
       if (["auth", "notFound", "access", "params"].includes(reason)) this.blocked = reason
-      if (this.blocked || reason === "rate") {
+      if (this.refusal()) {
         for (const waiting of this.jobs.values()) if (!waiting.batch) this.finish(waiting, null, error)
       }
       for (const job of items) this.finish(job, null, error)

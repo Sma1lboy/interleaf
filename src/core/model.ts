@@ -1,3 +1,5 @@
+import type { FreeSource } from "./free"
+
 export const languages = {
   "zh-CN": ["简体中文", "Simplified Chinese"],
   "zh-TW": ["繁體中文", "Traditional Chinese"],
@@ -37,16 +39,19 @@ export type Theme = "dark" | "light" | "system"
 export type Display = "dual" | "translated"
 export type Locale = "zh" | "en"
 export type Purpose = "page" | "input" | "selection" | "pdf" | "caption" | "text"
-export type Protocol = "chat" | "list" | "deeplx"
+export type Protocol = "chat" | "list" | "deeplx" | FreeSource
 export interface Pair {
   from: Source
   to: Language
+  // Bind pending work to the service the user selected when they started the action.
+  revision?: number
 }
 export interface Preferences extends Pair {
   locale: Locale
   theme: Theme
   display: Display
   input: boolean
+  floating: boolean
   inputTo: Language | "smart"
   captionSize: "sm" | "md" | "lg"
 }
@@ -58,8 +63,19 @@ export interface Endpoint {
 export interface Service extends Endpoint {
   protocol: Protocol
 }
+export function sameEndpoint(
+  a: (Endpoint & { protocol?: Protocol }) | null,
+  b: (Endpoint & { protocol?: Protocol }) | null,
+) {
+  return (
+    a === b ||
+    (!!a && !!b && a.protocol === b.protocol && a.url === b.url && a.model === b.model && a.key === b.key)
+  )
+}
 export interface Settings {
   service: Service | null
+  custom?: Service
+  previousPair?: Pair
   speech: Endpoint | null
   prefs: Preferences
 }
@@ -73,19 +89,31 @@ export const defaults: Settings = {
   service: null,
   speech: null,
   prefs: {
+    revision: 0,
     from: "auto",
     to: "zh-CN",
     locale: "zh",
     theme: "dark",
     display: "dual",
     input: true,
+    floating: true,
     inputTo: "smart",
     captionSize: "md",
   },
 }
-export type PublicSettings = { ready: boolean; speechReady: boolean; prefs: Preferences }
+export type PublicSettings = {
+  ready: boolean
+  speechReady: boolean
+  limitedPairs: boolean
+  prefs: Preferences
+}
 export function safeSettings(s: Settings): PublicSettings {
-  return { ready: !!s.service, speechReady: !!s.speech, prefs: s.prefs }
+  return {
+    ready: !!s.service,
+    speechReady: !!s.speech,
+    limitedPairs: s.service?.protocol === "apertium",
+    prefs: s.prefs,
+  }
 }
 export function isLanguage(s: unknown): s is Language {
   return typeof s === "string" && Object.hasOwn(languages, s)
@@ -101,6 +129,8 @@ export function validPrefs(p: Preferences) {
     ["dual", "translated"].includes(p.display) &&
     ["en", "zh"].includes(p.locale) &&
     typeof p.input === "boolean" &&
+    typeof p.floating === "boolean" &&
+    Number.isSafeInteger(p.revision) &&
     (isLanguage(p.inputTo) || p.inputTo === "smart") &&
     ["sm", "md", "lg"].includes(p.captionSize)
   )

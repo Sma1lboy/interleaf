@@ -1,19 +1,24 @@
 import { label, languages, type Locale, type Preferences, themeName } from "../core/model"
 
+const captions = "M5 4h14q3 0 3 3v10q0 3-3 3H5q-3 0-3-3V7q0-3 3-3Zm1 8h3m3 0h6M6 16h7m3 0h2"
+const exit = "M6 18 18 6M6 6l12 12"
+const settings =
+  "M3 7h4m5 0h9M3 17h9m5 0h4M7 7a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0Zm5 10a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0Z"
+export const compactPaths = { captions, exit, settings } as const
+
 export const paths = {
   parallel: "M8 4H3v13m13 3h5V7M8 9h8m-8 6h5",
   translate: "M3 5h12M9 2v3M5 8c1.8 4.4 5.4 7.4 8.5 8.2M13 5c-.8 5-4 9-10 12m9 4 4.5-11L21 21m-7-4h5",
-  settings:
-    "M3 7h4m5 0h9M3 17h9m5 0h4M7 7a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0Zm5 10a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0Z",
+  settings,
   swap: "M3 8h17l-4-4m5 12H4l4 4",
   right: "M9 5l7 7-7 7",
   down: "M5 9l7 7 7-7",
   back: "M20 12H4m7-7-7 7 7 7",
-  exit: "M6 18 18 6M6 6l12 12",
+  exit,
   page: "M6 3h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm8 0v5h5M8 12h8m-8 4h5",
   input:
     "M4 5h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2ZM6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8",
-  captions: "M5 4h14q3 0 3 3v10q0 3-3 3H5q-3 0-3-3V7q0-3 3-3Zm1 8h3m3 0h6M6 16h7m3 0h2",
+  captions,
   pdf: "M12 6C9 4 5 4 2.5 4.5v14C5 18 9 18 12 20c3-2 7-2 9.5-1.5v-14C19 4 15 4 12 6v14M6 9l3 .5M6 13l3 .5m6-4 3-.5m-3 4.5 3-.5",
   external: "M6 18 18 6M7 6h11v11",
   original: "M4 5v6h6M4 11a8 8 0 1 1 2 7",
@@ -32,6 +37,9 @@ export const paths = {
 }
 export type Icon = keyof typeof paths
 export function icon(name: Icon, size = 16) {
+  return strokeIcon(paths[name], size)
+}
+export function strokeIcon(data: string, size = 16) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg")
   svg.setAttribute("viewBox", "0 0 24 24")
   svg.setAttribute("width", String(size))
@@ -44,7 +52,7 @@ export function icon(name: Icon, size = 16) {
   const path = document.createElementNS(svg.namespaceURI, "path")
   path.setAttribute("stroke-width", "1.33")
   path.setAttribute("vector-effect", "non-scaling-stroke")
-  path.setAttribute("d", paths[name])
+  path.setAttribute("d", data)
   svg.append(path)
   return svg
 }

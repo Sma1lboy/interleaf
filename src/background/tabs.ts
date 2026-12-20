@@ -1,4 +1,5 @@
 import { type Response } from "../core/bridge"
+import type { FloatActivity } from "../core/float"
 import { fail } from "../core/errors"
 import { blankStatus, type Action, type Line, type Status } from "../core/model"
 import { startCapture, stopCapture } from "./capture"
@@ -26,7 +27,7 @@ async function deliver<T>(tabId: number, action: Action, frameId = 0, inject = t
   } catch {
     if (!inject || frameId !== 0) fail("noAccess")
     try {
-      await chrome.scripting.executeScript({ target: { tabId }, files: ["content.js"] })
+      await chrome.scripting.executeScript({ target: { tabId }, files: ["content.js", "float.js"] })
     } catch {
       fail("noAccess")
     }
@@ -79,6 +80,15 @@ export async function openPDF(value?: string) {
   await chrome.tabs.create({ url: chrome.runtime.getURL("pdf.html") + suffix })
 }
 export async function tabAction(tabId: number, action: Action, frameId?: number): Promise<Status> {
+  const state = await runAction(tabId, action, frameId)
+  if (action.op === "page" || action.op === "captions" || action.op === "audio") {
+    const activity: FloatActivity =
+      action.op === "page" ? { page: state.page } : { captions: state.captions, audio: state.audio }
+    void chrome.tabs.sendMessage(tabId, { kind: "float-activity", activity }, { frameId: 0 }).catch(() => {})
+  }
+  return state
+}
+async function runAction(tabId: number, action: Action, frameId?: number): Promise<Status> {
   if (action.op === "open-pdf") {
     await openPDF(action.url)
     return blankStatus
@@ -91,8 +101,14 @@ export async function tabAction(tabId: number, action: Action, frameId?: number)
     return probe(tabId)
   }
   if (action.op === "captions") {
-    const target = frameId ?? (await probe(tabId)).frameId ?? 0
-    if (target > 0 && action.on !== false && !action.lines) {
+    const active =
+      frameId === undefined || (action.on === undefined && !action.lines) ? await probe(tabId) : undefined
+    const target = frameId ?? active?.frameId ?? 0
+    if (active?.audio && action.on !== true && !action.lines) {
+      await stopCapture(tabId)
+      return probe(tabId)
+    }
+    if (target > 0 && (action.on ?? !active?.captions) && !action.lines) {
       const key = await deliver<string>(tabId, { op: "player-key" }, target)
       if (key) {
         const lines = await deliver<Line[] | undefined>(tabId, { op: "transcript", key }).catch(

@@ -1,9 +1,21 @@
 import { send } from "../core/bridge"
 import { normalize, originPermission, resolveAPI, speechURL } from "../core/endpoint"
+import {
+  apertiumLanguages,
+  apertiumSources,
+  selectApertiumPair,
+  freeService,
+  freeSources,
+  isFree,
+  usesPublicCors,
+  type FreeSource,
+} from "../core/free"
 import { explain, fail } from "../core/errors"
 import {
   localize,
   localService,
+  label,
+  type Language,
   type Endpoint,
   type Preferences,
   type Protocol,
@@ -19,7 +31,9 @@ import {
   iconBtn,
   langOptions,
   pick,
+  segmented,
   span,
+  toggle,
   wordmark,
   type Choice,
 } from "./controls"
@@ -80,7 +94,9 @@ function forgetOnOriginChange(url: HTMLInputElement, key: HTMLInputElement) {
   })
 }
 export async function grant(endpoints: Endpoint[]) {
-  const origins = Array.from(new Set(endpoints.map((c) => originPermission(c.url))))
+  const origins = Array.from(
+    new Set(endpoints.filter((c) => !usesPublicCors(c)).map((c) => originPermission(c.url))),
+  )
   if (!origins.length) return
   try {
     if (!(await chrome.permissions.request({ origins }))) fail("access")
@@ -92,7 +108,12 @@ export function showSettings({ container, info, back, complete, speech = false }
   const { prefs } = info
   const { locale } = prefs
   const tr = localize(locale)
-  const stored = info.service ?? localService
+  const stored = info.service && !isFree(info.service.protocol) ? info.service : (info.custom ?? localService)
+  const initial = info.service?.protocol
+  let free = isFree(initial)
+  let selected: FreeSource = isFree(initial) ? initial : "google"
+  const standardPair = info.previousPair ?? { from: prefs.from, to: prefs.to }
+  const limitedPair = selectApertiumPair(prefs)
   const draft = { ...prefs }
   const header = div("header", wordmark(), span("spacer"))
   if (back) {
@@ -114,7 +135,20 @@ export function showSettings({ container, info, back, complete, speech = false }
     ],
     tr("接口协议", "Protocol"),
   )
-  const headerRow = div("heading", el("h1", "title", tr("翻译接口", "Translation API")), protocol.box)
+  const mode = segmented(
+    [
+      ["custom", tr("我的 API", "My API")],
+      ["free", tr("免费接口", "Free")],
+    ],
+    free ? "free" : "custom",
+    tr("服务类型", "Provider type"),
+    (v) => {
+      free = v === "free"
+      paintSource()
+    },
+  )
+  const headerRow = div("heading", el("h1", "title", tr("翻译接口", "Translation")), mode)
+  const protocolRow = div("row protocol-row", span("label-small", tr("接口协议", "Protocol")), protocol.box)
   const hint = el("p", "hint")
   function summary() {
     const mode = protocol.select.value
@@ -135,6 +169,7 @@ export function showSettings({ container, info, back, complete, speech = false }
     }
   }
   function service(): Service {
+    if (free) return freeService(selected)
     return normalize({
       protocol: protocol.select.value as Protocol,
       url: url.control.value,
@@ -145,7 +180,86 @@ export function showSettings({ container, info, back, complete, speech = false }
   protocol.select.onchange = summary
   url.control.addEventListener("input", summary)
   model.control.addEventListener("input", summary)
-  summary()
+  const manual = div("manual-fields", protocolRow, url.wrap, model.wrap, key.wrap, hint)
+  const radios = div("services")
+  radios.role = "radiogroup"
+  radios.ariaLabel = tr("免费翻译接口", "Free services")
+  const captions: Record<FreeSource, string> = {
+    google: tr("网页接口 · 非官方", "Unofficial web API"),
+    mymemory: tr("每日 5,000 字符", "5,000 chars/day"),
+    apertium: tr("部分语种 · 无中文", "Limited · no Chinese"),
+    index: tr("需启动本机助手", "Local helper required"),
+  }
+  for (const id of Object.keys(freeSources) as FreeSource[]) {
+    const item = freeSources[id]
+    const radio = el("input")
+    radio.type = "radio"
+    radio.name = "service"
+    radio.value = id
+    radio.ariaLabel = item.name
+    radio.checked = id === selected
+    radio.onchange = () => {
+      if (radio.checked) {
+        selected = id
+        paintSource()
+      }
+    }
+    radios.append(
+      el(
+        "label",
+        "service-option",
+        radio,
+        span("service-label", item.name),
+        span("spacer"),
+        span("meta", captions[id]),
+      ),
+    )
+  }
+  const pairs = apertiumLanguages.flatMap((from) =>
+    apertiumSources(from).map(
+      (to) => [from + "-" + to, label(from, locale) + " → " + label(to, locale)] as Choice,
+    ),
+  )
+  const direction = pick(
+    limitedPair.from + "-" + limitedPair.to,
+    pairs,
+    tr("语言方向", "Language pair"),
+    (v) => {
+      const [from, to] = v.split("-") as Language[]
+      Object.assign(limitedPair, { from, to })
+      paintSource()
+    },
+  )
+  const directionRow = div(
+    "row direction-row",
+    span("label-small", tr("语言方向", "Language pair")),
+    direction.box,
+  )
+  const freeNote = el("p", "hint")
+  const publicFields = div("free-fields", radios, directionRow, freeNote)
+  let revision = 0
+  function paintSource() {
+    revision++
+    display("")
+    manual.hidden = free
+    publicFields.hidden = !free
+    const limited = free && selected === "apertium"
+    Object.assign(draft, limited ? limitedPair : standardPair)
+    directionRow.hidden = !limited
+    const name = new URL(freeSources[selected].url).hostname
+    freeNote.replaceChildren(
+      span(
+        "destination",
+        tr("原文发往 ", "Text goes to ") + (selected === "index" ? "index-translate.bilibili.com" : name),
+      ),
+      selected === "index"
+        ? tr("先双击 Start-Index.command 启动本机助手。", "Start the helper with Start-Index.command.")
+        : tr("无需密钥。遇到限流时不会自动切换。", "No key or automatic fallback. Limits may apply."),
+    )
+    inputRow.hidden = limited
+    fixedInput.hidden = !limited
+    summary()
+  }
   const speechURLInput = field(
     tr("转写地址", "Transcription URL"),
     info.speech?.url ?? "",
@@ -221,17 +335,58 @@ export function showSettings({ container, info, back, complete, speech = false }
   }
   const extras = el("details")
   extras.name = "configuration"
+  const floatLabel = tr("右侧悬浮按钮", "Floating button")
+  const floating = toggle(floatLabel, draft.floating, () => {
+    draft.floating = !draft.floating
+    floating.ariaChecked = String(draft.floating)
+    display("")
+  })
+  const siteText = span("meta")
+  const restore = button(tr("全部恢复", "Restore all"), "link", async () => {
+    restore.disabled = true
+    try {
+      await send({ kind: "float-clear" })
+      sites.hidden = true
+      display(tr("已恢复所有网站的悬浮按钮。", "Site exclusions cleared."), "pass")
+    } catch (e) {
+      display(explain(e, locale), "error")
+    } finally {
+      restore.disabled = false
+    }
+  })
+  const sites = div("row", siteText, restore)
+  sites.hidden = true
+  void send<number>({ kind: "float-count" })
+    .then((n) => {
+      if (n) {
+        siteText.textContent = tr(
+          "已在 " + n + " 个网站隐藏",
+          "Hidden on " + n + (n === 1 ? " site" : " sites"),
+        )
+        sites.hidden = false
+      }
+    })
+    .catch(() => {})
+  const inputRow = selectRow(tr("输入框译为", "Input language"), "inputTo", [
+    ["smart", tr("自动反向", "Auto reverse")],
+    ...langOptions(locale, false),
+  ])
+  const fixedInput = div(
+    "row",
+    span("", tr("输入框译为", "Input language")),
+    span("meta", tr("跟随面板", "Same as panel")),
+  )
   const advanced = div(
     "details-content pref-list",
-    selectRow(tr("输入框译为", "Input language"), "inputTo", [
-      ["smart", tr("自动反向", "Auto reverse")],
-      ...langOptions(locale, false),
-    ]),
+    inputRow,
+    fixedInput,
     selectRow(tr("字幕大小", "Caption size"), "captionSize", [
       ["sm", tr("小", "Small")],
       ["md", tr("标准", "Regular")],
       ["lg", tr("大", "Large")],
     ]),
+    el("label", "row input-row", span("", floatLabel), floating),
+    sites,
     selectRow(tr("外观", "Theme"), "theme", [
       ["dark", tr("深色", "Dark")],
       ["light", tr("浅色", "Light")],
@@ -272,24 +427,33 @@ export function showSettings({ container, info, back, complete, speech = false }
     void submit(false)
   }
   form.addEventListener("input", () => {
-    if (!test.disabled) display("")
+    revision++
+    display("")
   })
   async function submit(testOnly: boolean) {
     if (test.disabled) return
+    const submitted = revision
     test.disabled = save.disabled = true
     try {
       const cfg = service()
       const asr = testOnly ? null : speechConfig()
+      const submittedPrefs = { ...draft }
       display(testOnly ? tr("正在翻译测试句…", "Testing translation…") : tr("正在保存…", "Saving…"))
       await grant(asr ? [cfg, asr] : [cfg])
       if (testOnly) {
-        const result = await send<{ elapsed: number; answer: string }>({ kind: "test", service: cfg })
-        display("✓  " + result.answer.slice(0, 90) + "  ·  " + result.elapsed + " ms", "pass")
+        const result = await send<{ elapsed: number; answer: string }>({
+          kind: "test",
+          service: cfg,
+          prefs: submittedPrefs,
+        })
+        if (submitted === revision)
+          display("✓  " + result.answer.slice(0, 90) + "  ·  " + result.elapsed + " ms", "pass")
       } else {
         const updated = await send<Settings>({
           kind: "save",
-          info: { service: cfg, speech: asr, prefs: draft },
+          info: { service: cfg, speech: asr, prefs: submittedPrefs },
         })
+        draft.revision = updated.prefs.revision
         display(tr("✓ 已保存", "✓ Saved"), "pass")
         complete(updated)
       }
@@ -306,12 +470,12 @@ export function showSettings({ container, info, back, complete, speech = false }
           audio.open = true
         }
       }
-      display(explain(error, locale), "error")
+      if (!testOnly || submitted === revision) display(explain(error, locale), "error")
     } finally {
       test.disabled = save.disabled = false
     }
   }
-  const base = div("api-fields", headerRow, url.wrap, model.wrap, key.wrap, hint)
+  const base = div("api-fields", headerRow, manual, publicFields)
   const headerNodes = Array.from(header.childNodes)
   const backToAPI = iconBtn("back", tr("返回接口设置", "Back to API"), () => {
     const active = form.querySelector<HTMLDetailsElement>("details[open]")
@@ -339,5 +503,6 @@ export function showSettings({ container, info, back, complete, speech = false }
   for (const section of [audio, extras]) section.addEventListener("toggle", updateNav)
   updateNav()
   container.replaceChildren(header, form)
+  paintSource()
   if (speech) requestAnimationFrame(() => speechURLInput.control.focus())
 }

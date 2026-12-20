@@ -1,6 +1,8 @@
 import { endpointURL, resolveAPI, speechURL } from "../core/endpoint"
 import { codeOf, fail, httpFault } from "../core/errors"
 import { languages, type Endpoint, type Pair, type Purpose, type Service } from "../core/model"
+import { isFree } from "../core/free"
+import { publicRequest, publicResults, checkIndex } from "./free"
 
 export interface Payload extends Pair {
   texts: string[]
@@ -27,6 +29,7 @@ function prompt({ from, to, purpose }: Payload) {
 }
 export function requestFor(config: Service, payload: Payload) {
   const { url, format } = resolveAPI(config)
+  if (isFree(format)) return publicRequest(format, payload)
   const { model, key } = config
   const headers: Record<string, string> = { "Content-Type": "application/json", Accept: "application/json" }
   if (key) headers.Authorization = "Bearer " + key
@@ -113,6 +116,7 @@ export function readTranslations(
   count: number,
   format: ReturnType<typeof requestFor>["format"],
 ): string[] {
+  if (isFree(format)) return validate(publicResults(format, value, count), count)
   if (format === "list" || format === "deeplx") {
     const rows = unwrap(value)
     return validate(typeof rows === "string" ? [rows] : rows, count)
@@ -187,7 +191,16 @@ export async function fetchJSON(
 export const translate: Run = async (config, payload, signal) => {
   if (config.protocol === "deeplx" && payload.texts.length !== 1) fail("params")
   const { url, body, headers, format } = requestFor(config, payload)
-  const result = await fetchJSON(url, body, headers, signal, payload.purpose === "caption" ? 15000 : 28000)
+  if (format === "index") await checkIndex(url, signal)
+  let result: unknown
+  try {
+    result = await fetchJSON(url, body, headers, signal, payload.purpose === "caption" ? 15000 : 28000)
+  } catch (error) {
+    const reason = codeOf(error)
+    if (format === "index" && reason === "network") fail("indexOffline")
+    if (isFree(format) && ["malformed", "auth", "params", "notFound"].includes(reason)) fail("free")
+    throw error
+  }
   return readTranslations(result, payload.texts.length, format)
 }
 export async function transcribe(config: Endpoint, wav: Blob, signal: AbortSignal) {

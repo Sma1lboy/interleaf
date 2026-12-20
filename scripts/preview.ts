@@ -70,9 +70,9 @@ try {
   await tab.goto(site.origin)
   if (check) {
     const { verify } = await import("./preview-check")
-    await verify(browser, tab, id)
+    await verify(browser, tab, id, process.argv.includes("--free"))
   } else {
-    console.log("试用浏览器已打开。点页面右上角的「打开扩展」开始。")
+    console.log("试用浏览器已打开。点击右侧悬浮按钮，选择免费接口或保存自己的 API。")
     console.log("退出试用浏览器或在此窗口按 Ctrl+C 结束，本次填写的设置随之清除。")
     process.stdin.unref?.()
     await new Promise<void>((resolve) => browser.once("close", () => resolve()))

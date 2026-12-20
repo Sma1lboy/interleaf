@@ -5,6 +5,7 @@ import { translateText } from "../core/bridge"
 import { explain, codeOf } from "../core/errors"
 import { isTarget } from "../core/language"
 import { localize, type Preferences } from "../core/model"
+import { freeSources, isFree } from "../core/free"
 import { button, div, el } from "../ui/controls"
 import { layout, translateBlock, type Block } from "./layout"
 
@@ -22,6 +23,7 @@ type SheetArgs = ScanTarget & {
   signal: AbortSignal
   prefs: Preferences
   openSettings: () => void
+  confirmService?: () => void
   retry: () => void
   show: (block: string, text: string) => void
 }
@@ -200,9 +202,38 @@ export async function mountSheet(args: SheetArgs) {
       scanPage(args, original, right, progress)
       return
     }
-    progress.textContent = hasText
-      ? tr("本页无需翻译", "Nothing to translate")
-      : tr("此页没有可提取的文字", "No extractable text on this page")
+    if (hasText) progress.textContent = tr("本页无需翻译", "Nothing to translate")
+    else {
+      progress.classList.add("scan-prompt")
+      right.replaceChildren(progress)
+      progress.append(
+        el("p", "title", tr("此页没有可提取的文字", "No extractable text on this page")),
+        el(
+          "p",
+          "hint",
+          tr("识别扫描页需要支持图像的自定义 API。", "Scans require an image-capable custom API."),
+        ),
+        button(tr("设置接口", "Configure API"), "quiet", args.openSettings),
+      )
+    }
+    return
+  }
+  if (args.confirmService) {
+    const { protocol, url } = args.service
+    const destination = isFree(protocol) ? freeSources[protocol].name : new URL(url).host
+    progress.classList.add("scan-prompt", "provider-change")
+    right.replaceChildren(progress)
+    progress.append(
+      el("p", "title", tr("翻译接口已更换", "Translation service changed")),
+      el(
+        "p",
+        "hint",
+        tr("继续后，本文档的待译文字将发往 ", "Continuing sends text from this PDF to ") +
+          destination +
+          tr("。", "."),
+      ),
+      button(tr("继续翻译此 PDF", "Continue translating this PDF"), "primary", args.confirmService),
+    )
     return
   }
   const colors = swatches(original, blocks, width, height)

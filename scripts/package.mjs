@@ -12,10 +12,26 @@ for (const e of (await readdir("dist", { recursive: true, withFileTypes: true })
     throw new Error("Unexpected entry " + name)
   files[name] = [new Uint8Array(await readFile("dist/" + name)), { mtime: new Date(2026, 0, 1, 0, 0, 0) }]
 }
-const target = "artifacts/rove-translate-" + manifest.version + ".zip"
-const bytes = zipSync(files, { level: 9 })
 await mkdir("artifacts", { recursive: true })
-await writeFile(target, bytes)
-const digest = createHash("sha256").update(bytes).digest("hex")
-await writeFile(target + ".sha256", digest + "  " + target.substring(10) + "\n")
-console.log(target, bytes.byteLength, digest)
+async function archive(name, entries) {
+  const file = name + "-" + manifest.version + ".zip"
+  const target = "artifacts/" + file
+  const bytes = zipSync(entries, { level: 9 })
+  await writeFile(target, bytes)
+  const digest = createHash("sha256").update(bytes).digest("hex")
+  await writeFile(target + ".sha256", digest + "  " + file + "\n")
+  console.log(target, bytes.byteLength, digest)
+}
+await archive("rove-translate", files)
+const helper = {}
+for (const file of ["Start-Index.command", "scripts/index-translate.mjs", "docs/index-helper.md"]) {
+  helper[file] = [
+    new Uint8Array(await readFile(file)),
+    {
+      mtime: new Date(2026, 0, 1),
+      os: 3,
+      attrs: (file.endsWith(".command") ? 0o100755 : 0o100644) << 16,
+    },
+  ]
+}
+await archive("rove-index-helper", helper)

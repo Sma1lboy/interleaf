@@ -1,11 +1,35 @@
 import type { Locale } from "./model"
-const messages = {
-  config: ["先在设置中保存 API 地址和模型。", "Save your API endpoint and model first."],
+const surfaceErrors = {
+  noVideo: ["没找到播放器，请先播放视频。", "Start a video first."],
+  noAccess: ["此页无法注入脚本，请打开普通网页。", "Open a regular web page to translate it."],
+  unknown: ["操作未完成，请重试。", "Could not finish. Please retry."],
+  disconnected: ["扩展已更新，请刷新页面。", "The extension changed. Reload this page."],
+  access: ["请在设置中重新授权这个地址。", "Allow this endpoint in settings."],
+} as const
+export function explainSurfaceError(error: unknown, locale: Locale) {
+  const name = error instanceof Error ? error.message : "unknown"
+  const key = Object.hasOwn(surfaceErrors, name) ? (name as keyof typeof surfaceErrors) : "unknown"
+  return surfaceErrors[key][locale === "zh" ? 0 : 1]
+}
+const detailErrors = {
+  config: ["请先选择免费接口或保存自己的 API。", "Choose a free service or save your own API first."],
+  free: [
+    "免费接口暂不可用，请稍后再试或手动切换。",
+    "Free service unavailable. Retry later or switch services.",
+  ],
+  quota: ["免费额度已用完，请稍后再试或手动切换。", "Free quota exhausted. Retry later or switch services."],
+  pair: [
+    "当前接口不支持这组语言，请更换语言或接口。",
+    "Choose a supported language pair or another service.",
+  ],
+  indexOffline: [
+    "请双击 Start-Index.command 启动哔哩哔哩翻译助手。",
+    "Run Start-Index.command to start the Bilibili helper.",
+  ],
   url: ["请填写 HTTPS 地址。本机服务可用 HTTP。", "Use HTTPS or a local HTTP endpoint."],
   query: ["请把密钥填在 API Key 栏，别放进地址。", "Put secrets in API key, outside the URL."],
   model: ["请填写模型 ID。", "Enter a model ID."],
   key: ["API Key 含无效字符，请重新粘贴。", "Check the characters in your API key."],
-  access: ["请在设置中重新授权这个地址。", "Allow this endpoint in settings."],
   auth: ["认证失败，请检查 API Key。", "Authentication failed. Check your API key."],
   notFound: ["找不到接口或模型，请核对地址和模型 ID。", "Check the endpoint path and model ID."],
   params: ["接口不接受请求，请核对协议和模型。", "The request was rejected. Check the protocol and model."],
@@ -16,8 +40,6 @@ const messages = {
   size: ["文本过长，请分段翻译。", "Split this text into smaller parts."],
   malformed: ["返回格式不符，请检查接口协议。", "Unexpected response. Check the API format."],
   nothing: ["没有可翻译的内容。", "No translatable text found."],
-  noAccess: ["此页无法注入脚本，请打开普通网页。", "Open a regular web page to translate it."],
-  noVideo: ["没找到播放器，请先播放视频。", "Start a video first."],
   speechOffline: [
     "请双击 Start-Speech.command 启动本机转写。",
     "Start the local service with Start-Speech.command, then retry.",
@@ -32,9 +54,8 @@ const messages = {
   pdf: ["无法打开 PDF，请下载后从本机打开。", "Could not load this PDF. Download and open it locally."],
   changed: ["输入内容已改变，已保留当前文字。", "The field changed. Your current text was kept."],
   canceled: ["已取消。", "Cancelled."],
-  disconnected: ["扩展已更新，请刷新页面。", "The extension changed. Reload this page."],
-  unknown: ["操作未完成，请重试。", "Could not finish. Please retry."],
 } as const
+const messages = /* @__PURE__ */ Object.assign({}, detailErrors, surfaceErrors)
 export type Fault = keyof typeof messages
 export function codeOf(err: unknown): Fault {
   const k = err instanceof Error ? err.message : String(err)

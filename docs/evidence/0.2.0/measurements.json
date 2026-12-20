@@ -1,0 +1,1100 @@
+{
+  "version": "0.2.0",
+  "sha256": {
+    "rove-translate-0.2.0.zip": "7f7025e451d961c29c60faecd37a326acfc8d2e23747fa8e5ea0733a666a0a39",
+    "rove-index-helper-0.2.0.zip": "34dbe8a37e15b31a6a4cd0b3130fe895b249d7cdf62e2cff2acb932857a99c93",
+    "preview.html": "14edf8f3714db535b064f7c1571c312f273a59338e5c00d3cfd7f55561875555",
+    "all-pages.html": "1f3a6fa3467130d4ecfffad21cf1dec8c69ac0d5ef7d4aa7a281e528425a0aec",
+    "rove-translate-icons.zip": "1cd8b25f6bda07da4623ff908b116d0df398db2372a520afe61df1d0f116e513"
+  },
+  "liveFree": {
+    "date": "2026-12-20T02:11:13.360Z",
+    "ids": [
+      "google",
+      "mymemory",
+      "apertium",
+      "index"
+    ],
+    "google": {
+      "test": "✓ 早上好。 · 160 ms",
+      "reader": {
+        "ms": 220,
+        "lines": [
+          "火车已经到站了。",
+          "所有的窗户都开着。",
+          "我们在日出之前出发。"
+        ]
+      },
+      "input": {
+        "ms": 186,
+        "translation": "I'll take the train to the river early tomorrow morning."
+      },
+      "captions": {
+        "ms": 404,
+        "line": "空气中弥漫着春天的气息。"
+      },
+      "speech": {
+        "ms": 4488,
+        "lines": [
+          "The early train crosses the river at sunrise.",
+          "早班火车在日出时过河。"
+        ]
+      },
+      "pdf": {
+        "ms": 799,
+        "count": 10
+      }
+    },
+    "browser": "159.0.8154.108",
+    "mymemory": {
+      "test": "✓ 早上好 · 750 ms",
+      "reader": {
+        "ms": 1835,
+        "lines": [
+          "火车已经到站了。",
+          "所有的窗户都开着。",
+          "我们在日出前离开了。"
+        ]
+      },
+      "input": {
+        "ms": 786,
+        "translation": "I'm taking the train to the river tomorrow morning."
+      },
+      "captions": {
+        "ms": 1237,
+        "line": "春意盎然。"
+      },
+      "pdf": {
+        "ms": 4330,
+        "count": 10
+      }
+    },
+    "apertium": {
+      "test": "✓ Buenos días. · 636 ms",
+      "reader": {
+        "ms": 1325,
+        "lines": [
+          "El tren ha llegado.",
+          "Todas las ventanas eran abiertas.",
+          "Dejamos antes de sunrise."
+        ]
+      },
+      "input": {
+        "ms": 289,
+        "translation": "El tren ha llegado."
+      },
+      "captions": {
+        "ms": 1263,
+        "line": "El muelle es en el aire."
+      },
+      "pdf": {
+        "ms": 3313,
+        "count": 10
+      }
+    },
+    "index": {
+      "test": "✓ 早上好。 · 1159 ms",
+      "reader": {
+        "ms": 2340,
+        "lines": [
+          "火车到站了。",
+          "所有的窗户都开着。",
+          "我们在日出前离开了。"
+        ]
+      },
+      "input": {
+        "ms": 1797,
+        "translation": "I will take the train to the riverside early tomorrow morning."
+      },
+      "captions": {
+        "ms": 1231,
+        "line": "空气中弥漫着春天的气息。"
+      },
+      "pdf": {
+        "ms": 2811,
+        "count": 10
+      }
+    }
+  },
+  "synthetic": {
+    "floating": {
+      "date": "2026-12-20T02:13:03.547Z",
+      "rounds": 1000,
+      "version": "159.0.8154.108",
+      "bundle": ".local/gates/zip-7f7025e451d9",
+      "samples": [
+        {
+          "i": 1,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2137,
+          "requests": 1
+        },
+        {
+          "i": 10,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2521,
+          "requests": 1
+        },
+        {
+          "i": 25,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2539,
+          "requests": 1
+        },
+        {
+          "i": 50,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2553,
+          "requests": 1
+        },
+        {
+          "i": 75,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2566,
+          "requests": 1
+        },
+        {
+          "i": 100,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2595,
+          "requests": 1
+        },
+        {
+          "i": 125,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2603,
+          "requests": 1
+        },
+        {
+          "i": 150,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2641,
+          "requests": 1
+        },
+        {
+          "i": 175,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2647,
+          "requests": 1
+        },
+        {
+          "i": 200,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2655,
+          "requests": 1
+        },
+        {
+          "i": 225,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2661,
+          "requests": 1
+        },
+        {
+          "i": 250,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2672,
+          "requests": 1
+        },
+        {
+          "i": 275,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2701,
+          "requests": 1
+        },
+        {
+          "i": 300,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2701,
+          "requests": 1
+        },
+        {
+          "i": 325,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2702,
+          "requests": 1
+        },
+        {
+          "i": 350,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2710,
+          "requests": 1
+        },
+        {
+          "i": 375,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2710,
+          "requests": 1
+        },
+        {
+          "i": 400,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2710,
+          "requests": 1
+        },
+        {
+          "i": 425,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2716,
+          "requests": 1
+        },
+        {
+          "i": 450,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2716,
+          "requests": 1
+        },
+        {
+          "i": 475,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2716,
+          "requests": 1
+        },
+        {
+          "i": 500,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2716,
+          "requests": 1
+        },
+        {
+          "i": 525,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2763,
+          "requests": 1
+        },
+        {
+          "i": 550,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2765,
+          "requests": 1
+        },
+        {
+          "i": 575,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2765,
+          "requests": 1
+        },
+        {
+          "i": 600,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2765,
+          "requests": 1
+        },
+        {
+          "i": 625,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2766,
+          "requests": 1
+        },
+        {
+          "i": 650,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2767,
+          "requests": 1
+        },
+        {
+          "i": 675,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2771,
+          "requests": 1
+        },
+        {
+          "i": 700,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2772,
+          "requests": 1
+        },
+        {
+          "i": 725,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2772,
+          "requests": 1
+        },
+        {
+          "i": 750,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2773,
+          "requests": 1
+        },
+        {
+          "i": 775,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2773,
+          "requests": 1
+        },
+        {
+          "i": 800,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2790,
+          "requests": 1
+        },
+        {
+          "i": 825,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2794,
+          "requests": 1
+        },
+        {
+          "i": 850,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2794,
+          "requests": 1
+        },
+        {
+          "i": 875,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2794,
+          "requests": 1
+        },
+        {
+          "i": 900,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2794,
+          "requests": 1
+        },
+        {
+          "i": 925,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2795,
+          "requests": 1
+        },
+        {
+          "i": 950,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2795,
+          "requests": 1
+        },
+        {
+          "i": 975,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2796,
+          "requests": 1
+        },
+        {
+          "i": 1000,
+          "listeners": 62,
+          "nodes": 54,
+          "kb": 2796,
+          "requests": 1
+        }
+      ],
+      "durationMs": 94964,
+      "showMs": {
+        "p50": 50,
+        "p95": 52,
+        "max": 67
+      },
+      "restoreMs": {
+        "p50": 17,
+        "p95": 18,
+        "max": 33
+      },
+      "frameMs": {
+        "p50": 16.7,
+        "p95": 16.7,
+        "max": 16.8
+      },
+      "frames": 5696,
+      "longTasks": 0,
+      "shiftsWithoutInput": 0,
+      "framesOnNestedPage": 33,
+      "buttons": 1,
+      "totalRequests": 1,
+      "browserErrors": []
+    },
+    "page10k": {
+      "timestamp": "2026-12-20T02:14:41.614Z",
+      "browser": "159.0.8154.108",
+      "paragraphs": 10000,
+      "bundle": 2717,
+      "baseline": {
+        "Nodes": 40034,
+        "LayoutCount": 4,
+        "LayoutDuration": 0.0637,
+        "RecalcStyleDuration": 0.0088,
+        "ScriptDuration": 0.0007,
+        "TaskDuration": 0.1388,
+        "JSHeapUsedSize": 1730220,
+        "JSHeapTotalSize": 2686976
+      },
+      "stationary": {
+        "p50": 16.7,
+        "p95": 18.7,
+        "p99": 18.7,
+        "max": 18.7,
+        "over50": 0
+      },
+      "scrollBefore": {
+        "p50": 16.7,
+        "p95": 18.5,
+        "p99": 31,
+        "max": 31,
+        "over50": 0
+      },
+      "firstMs": 70,
+      "startupFrames": {
+        "p50": 16.6,
+        "p95": 18.5,
+        "p99": 18.8,
+        "max": 18.8,
+        "over50": 0
+      },
+      "initial": {
+        "rendered": 30,
+        "texts": 30,
+        "api": 4,
+        "tasks": {
+          "first": 1797732884624,
+          "count": 0,
+          "ms": 0,
+          "max": 0
+        },
+        "metrics": {
+          "Nodes": 40191,
+          "LayoutCount": 6,
+          "LayoutDuration": 0.0673,
+          "RecalcStyleDuration": 0.0111,
+          "ScriptDuration": 0.0486,
+          "TaskDuration": 0.3892,
+          "JSHeapUsedSize": 4669720,
+          "JSHeapTotalSize": 10190848
+        }
+      },
+      "translatedScroll": {
+        "p50": 16.7,
+        "p95": 18.2,
+        "p99": 18.5,
+        "max": 18.5,
+        "over50": 0
+      },
+      "end": {
+        "rendered": 51,
+        "texts": 51,
+        "api": 7,
+        "tasks": {
+          "first": 1797732884624,
+          "count": 0,
+          "ms": 0,
+          "max": 0
+        },
+        "metrics": {
+          "Nodes": 40301,
+          "LayoutCount": 10,
+          "LayoutDuration": 0.0747,
+          "RecalcStyleDuration": 0.0118,
+          "ScriptDuration": 0.0532,
+          "TaskDuration": 0.9326,
+          "JSHeapUsedSize": 3238524,
+          "JSHeapTotalSize": 4505600
+        }
+      },
+      "mutations": {
+        "max": 19,
+        "avg": 17
+      },
+      "restoreMs": 44,
+      "final": {
+        "tasks": {
+          "first": 1797732884624,
+          "count": 0,
+          "ms": 0,
+          "max": 0
+        },
+        "metrics": {
+          "Nodes": 40037,
+          "LayoutCount": 84,
+          "LayoutDuration": 0.227,
+          "RecalcStyleDuration": 0.0141,
+          "ScriptDuration": 0.0566,
+          "TaskDuration": 1.5052,
+          "JSHeapUsedSize": 2807436,
+          "JSHeapTotalSize": 3735552
+        },
+        "api": 8,
+        "texts": 52
+      },
+      "errors": []
+    },
+    "startup": {
+      "at": "2026-12-20T02:14:40.046Z",
+      "browser": "159.0.8154.108",
+      "frames": 32,
+      "bundle": 2717,
+      "trials": [
+        {
+          "load": 63.9,
+          "kb": 17903,
+          "listeners": 163,
+          "inputTime": 0.6,
+          "script": 0.1
+        },
+        {
+          "load": 75.6,
+          "kb": 17980,
+          "listeners": 163,
+          "inputTime": 0.5,
+          "script": 0.09
+        },
+        {
+          "load": 72.7,
+          "kb": 17980,
+          "listeners": 163,
+          "inputTime": 0.6,
+          "script": 0.09
+        },
+        {
+          "load": 68.9,
+          "kb": 17980,
+          "listeners": 163,
+          "inputTime": 0.6,
+          "script": 0.08
+        },
+        {
+          "load": 72.2,
+          "kb": 17980,
+          "listeners": 163,
+          "inputTime": 0.5,
+          "script": 0.09
+        }
+      ],
+      "requests": 0,
+      "errors": []
+    },
+    "scales": [
+      {
+        "scale": 1,
+        "popupSize": [
+          1,
+          320,
+          352,
+          320,
+          352,
+          1440,
+          960
+        ],
+        "dims": {
+          "scale": 1,
+          "width": 1440,
+          "excess": 0,
+          "y": 0,
+          "height": 0,
+          "clip": 0
+        }
+      },
+      {
+        "scale": 1.25,
+        "popupSize": [
+          1.25,
+          320,
+          351,
+          320,
+          352,
+          1440,
+          960
+        ],
+        "dims": {
+          "scale": 1.25,
+          "width": 1440,
+          "excess": 0,
+          "y": 0,
+          "height": 0,
+          "clip": 0
+        }
+      },
+      {
+        "scale": 1.5,
+        "popupSize": [
+          1.5,
+          320,
+          351,
+          320,
+          352,
+          1440,
+          960
+        ],
+        "dims": {
+          "scale": 1.5,
+          "width": 1440,
+          "excess": 0,
+          "y": 0,
+          "height": 0,
+          "clip": 0
+        }
+      },
+      {
+        "scale": 2,
+        "popupSize": [
+          2,
+          320,
+          352,
+          320,
+          352,
+          1440,
+          960
+        ],
+        "dims": {
+          "scale": 2,
+          "width": 1440,
+          "excess": 0,
+          "y": 0,
+          "height": 0,
+          "clip": 0
+        }
+      },
+      {
+        "scale": 3,
+        "popupSize": [
+          3,
+          320,
+          352,
+          320,
+          352,
+          1440,
+          960
+        ],
+        "dims": {
+          "scale": 3,
+          "width": 1440,
+          "excess": 0,
+          "y": 0,
+          "height": 0,
+          "clip": 0
+        }
+      }
+    ],
+    "mixed": [
+      {
+        "at": "2026-12-20T02:15:25.680Z",
+        "runs": 8,
+        "idle": 38000,
+        "browser": "159.0.8154.108",
+        "fresh": {
+          "kb": 985,
+          "nodes": 1498,
+          "events": 35
+        }
+      },
+      {
+        "at": "2026-12-20T02:16:10.133Z",
+        "round": 1,
+        "elapsed": 44453,
+        "idleElapsed": 38581,
+        "extra": 0,
+        "mem": {
+          "kb": 3010,
+          "nodes": 1503,
+          "events": 62
+        },
+        "bitmaps": 4,
+        "api": 15,
+        "errors": 0
+      },
+      {
+        "at": "2026-12-20T02:16:54.552Z",
+        "round": 2,
+        "elapsed": 44419,
+        "idleElapsed": 38575,
+        "extra": 0,
+        "mem": {
+          "kb": 3077,
+          "nodes": 1505,
+          "events": 62
+        },
+        "bitmaps": 6,
+        "api": 9,
+        "errors": 0
+      },
+      {
+        "at": "2026-12-20T02:17:39.073Z",
+        "round": 3,
+        "elapsed": 44521,
+        "idleElapsed": 38582,
+        "extra": 0,
+        "mem": {
+          "kb": 3146,
+          "nodes": 1507,
+          "events": 62
+        },
+        "bitmaps": 6,
+        "api": 8,
+        "errors": 0
+      },
+      {
+        "at": "2026-12-20T02:18:23.490Z",
+        "round": 4,
+        "elapsed": 44416,
+        "idleElapsed": 38584,
+        "extra": 0,
+        "mem": {
+          "kb": 3171,
+          "nodes": 1509,
+          "events": 62
+        },
+        "bitmaps": 6,
+        "api": 8,
+        "errors": 0
+      },
+      {
+        "at": "2026-12-20T02:19:07.955Z",
+        "round": 5,
+        "elapsed": 44465,
+        "idleElapsed": 38569,
+        "extra": 0,
+        "mem": {
+          "kb": 3234,
+          "nodes": 1511,
+          "events": 62
+        },
+        "bitmaps": 6,
+        "api": 8,
+        "errors": 0
+      },
+      {
+        "at": "2026-12-20T02:19:52.391Z",
+        "round": 6,
+        "elapsed": 44435,
+        "idleElapsed": 38574,
+        "extra": 0,
+        "mem": {
+          "kb": 3243,
+          "nodes": 1513,
+          "events": 62
+        },
+        "bitmaps": 6,
+        "api": 8,
+        "errors": 0
+      },
+      {
+        "at": "2026-12-20T02:20:37.049Z",
+        "round": 7,
+        "elapsed": 44657,
+        "idleElapsed": 38748,
+        "extra": 0,
+        "mem": {
+          "kb": 3009,
+          "nodes": 1503,
+          "events": 62
+        },
+        "bitmaps": 6,
+        "api": 13,
+        "errors": 0
+      },
+      {
+        "at": "2026-12-20T02:21:21.482Z",
+        "round": 8,
+        "elapsed": 44431,
+        "idleElapsed": 38618,
+        "extra": 0,
+        "mem": {
+          "kb": 3075,
+          "nodes": 1505,
+          "events": 62
+        },
+        "bitmaps": 6,
+        "api": 4,
+        "errors": 0
+      },
+      {
+        "at": "2026-12-20T02:21:21.482Z",
+        "passed": 8,
+        "durationMS": 356781,
+        "minKB": 3009,
+        "maxKB": 3243,
+        "errors": 0
+      }
+    ],
+    "repeat": {
+      "browser": "159.0.8154.108",
+      "rounds": 150,
+      "samples": [
+        {
+          "round": 0,
+          "jsKB": 1542,
+          "nodes": 249,
+          "listeners": 48,
+          "api": 0
+        },
+        {
+          "round": 10,
+          "jsKB": 2823,
+          "nodes": 259,
+          "listeners": 62,
+          "api": 3
+        },
+        {
+          "round": 20,
+          "jsKB": 2850,
+          "nodes": 259,
+          "listeners": 62,
+          "api": 3
+        },
+        {
+          "round": 30,
+          "jsKB": 2853,
+          "nodes": 259,
+          "listeners": 62,
+          "api": 3
+        },
+        {
+          "round": 40,
+          "jsKB": 2864,
+          "nodes": 259,
+          "listeners": 62,
+          "api": 3
+        },
+        {
+          "round": 50,
+          "jsKB": 2876,
+          "nodes": 259,
+          "listeners": 62,
+          "api": 3
+        },
+        {
+          "round": 60,
+          "jsKB": 2900,
+          "nodes": 259,
+          "listeners": 62,
+          "api": 3
+        },
+        {
+          "round": 70,
+          "jsKB": 2901,
+          "nodes": 259,
+          "listeners": 62,
+          "api": 3
+        },
+        {
+          "round": 80,
+          "jsKB": 2920,
+          "nodes": 259,
+          "listeners": 62,
+          "api": 3
+        },
+        {
+          "round": 90,
+          "jsKB": 2921,
+          "nodes": 259,
+          "listeners": 62,
+          "api": 3
+        },
+        {
+          "round": 100,
+          "jsKB": 2945,
+          "nodes": 259,
+          "listeners": 62,
+          "api": 3
+        },
+        {
+          "round": 110,
+          "jsKB": 2951,
+          "nodes": 259,
+          "listeners": 62,
+          "api": 3
+        },
+        {
+          "round": 120,
+          "jsKB": 2953,
+          "nodes": 259,
+          "listeners": 62,
+          "api": 3
+        },
+        {
+          "round": 130,
+          "jsKB": 2975,
+          "nodes": 259,
+          "listeners": 62,
+          "api": 3
+        },
+        {
+          "round": 140,
+          "jsKB": 2985,
+          "nodes": 259,
+          "listeners": 62,
+          "api": 3
+        },
+        {
+          "round": 150,
+          "jsKB": 2985,
+          "nodes": 259,
+          "listeners": 62,
+          "api": 3
+        }
+      ],
+      "errors": [],
+      "detached": [
+        "DIV",
+        "#document-fragment"
+      ]
+    },
+    "playback": [
+      {
+        "date": "2026-12-20T02:15:52.879Z",
+        "version": "159.0.8154.108",
+        "duration": 26.008,
+        "loops": 4,
+        "speed": 2
+      },
+      {
+        "date": "2026-12-20T02:16:03.863Z",
+        "round": 1,
+        "paired": 5,
+        "seconds": 10.984,
+        "api": 2,
+        "items": 5,
+        "jsKB": 2580,
+        "nodes": 443,
+        "events": 87
+      },
+      {
+        "date": "2026-12-20T02:16:43.142Z",
+        "round": 4,
+        "paired": 20,
+        "seconds": 50.263,
+        "api": 2,
+        "items": 5,
+        "jsKB": 2633,
+        "nodes": 443,
+        "events": 87
+      },
+      {
+        "date": "2026-12-20T02:16:43.510Z",
+        "ok": 20,
+        "restored": true,
+        "elapsedMS": 51148,
+        "errors": 0
+      }
+    ],
+    "audio": [
+      {
+        "at": "2026-12-20T02:16:45.741Z",
+        "version": "159.0.8154.108",
+        "target": 15,
+        "bundle": ".local/gates/zip-7f7025e451d9"
+      },
+      {
+        "at": "2026-12-20T02:16:49.508Z",
+        "seen": 1,
+        "captured": 1,
+        "translations": 1,
+        "seconds": 3,
+        "peak": 99884,
+        "latencyMS": 248,
+        "listeners": 78,
+        "jsKiB": 3519,
+        "elapsedMS": 4770
+      },
+      {
+        "at": "2026-12-20T02:18:01.975Z",
+        "seen": 15,
+        "captured": 15,
+        "translations": 15,
+        "seconds": 43,
+        "peak": 108204,
+        "latencyMS": 426,
+        "listeners": 78,
+        "jsKiB": 2727,
+        "elapsedMS": 77237
+      },
+      {
+        "at": "2026-12-20T02:18:02.412Z",
+        "passed": 15,
+        "durationMS": 77674,
+        "captured": 15,
+        "translations": 15,
+        "peakBytes": 108204,
+        "medianMS": 281,
+        "p95MS": 459,
+        "stopped": true,
+        "errors": 0
+      }
+    ],
+    "input": [
+      {
+        "at": "2026-12-20T02:17:32.281Z",
+        "rounds": 3,
+        "seconds": 32,
+        "version": "159.0.8154.108",
+        "bundle": ".local/gates/zip-7f7025e451d9"
+      },
+      {
+        "at": "2026-12-20T02:18:05.114Z",
+        "round": 1,
+        "inputCount": 2,
+        "latencyMS": 52,
+        "idleRequests": 0,
+        "errors": 0
+      },
+      {
+        "at": "2026-12-20T02:18:37.744Z",
+        "round": 2,
+        "inputCount": 4,
+        "latencyMS": 31,
+        "idleRequests": 0,
+        "errors": 0
+      },
+      {
+        "at": "2026-12-20T02:19:10.423Z",
+        "round": 3,
+        "inputCount": 6,
+        "latencyMS": 32,
+        "idleRequests": 0,
+        "errors": 0
+      },
+      {
+        "at": "2026-12-20T02:19:10.424Z",
+        "passed": 3,
+        "inputs": 6,
+        "durationMS": 98930,
+        "errors": 0
+      }
+    ],
+    "slow": {
+      "version": "159.0.8154.108",
+      "responseMS": 97,
+      "timeoutObservedMS": 28257,
+      "retryAfterTimeout": true,
+      "retryAfterRateLimit": true,
+      "errors": []
+    }
+  }
+}

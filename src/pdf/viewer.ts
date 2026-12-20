@@ -8,7 +8,8 @@ import {
 import type { ScanBlock } from "./scans"
 import { send } from "../core/bridge"
 import { explain, fail } from "../core/errors"
-import { localize, type Settings, type Language } from "../core/model"
+import { localize, sameEndpoint, type Settings, type Language } from "../core/model"
+import { apertiumSources } from "../core/free"
 import {
   applyTheme,
   button,
@@ -50,6 +51,7 @@ let pageInput: HTMLInputElement
 let percent: HTMLButtonElement
 let pane = "translated"
 let target = info.prefs.to
+let acceptedService = info.prefs.revision
 const scans = new Map<number, ScanBlock[]>()
 
 function openSettings() {
@@ -95,7 +97,10 @@ function header() {
     )
     const lang = pick(
       target,
-      langOptions(info.prefs.locale, false),
+      langOptions(info.prefs.locale, false).filter(
+        ([id]) =>
+          info.service?.protocol !== "apertium" || apertiumSources(info.prefs.from).includes(id as Language),
+      ),
       tr("译文语言", "Target language"),
       (v) => {
         target = v as Language
@@ -255,6 +260,15 @@ function mount(n: number) {
     signal: abort.signal,
     prefs,
     service: info.service,
+    confirmService:
+      acceptedService === info.prefs.revision
+        ? undefined
+        : () => {
+            if (abort.signal.aborted) return
+            acceptedService = info.prefs.revision
+            clearSheets()
+            watch()
+          },
     scans,
     retry,
     openSettings,
@@ -338,8 +352,9 @@ async function reset() {
   viewer.scrollTop = viewer.scrollLeft = 0
   if (old) await old.destroy().catch(() => {})
 }
-async function load(name: string, input: ArrayBuffer) {
+async function load(name: string, input: ArrayBuffer, revision: number | undefined) {
   await reset()
+  acceptedService = revision
   const ticket = key
   title = name
   if (!input.byteLength) {
@@ -394,17 +409,19 @@ async function load(name: string, input: ArrayBuffer) {
   }
 }
 async function local(f: File) {
+  const revision = info.prefs.revision
   if (!/\.pdf$/i.test(f.name) && f.type !== "application/pdf") {
     empty(explain("pdf", info.prefs.locale))
     return
   }
   try {
-    await load(f.name, await f.arrayBuffer())
+    await load(f.name, await f.arrayBuffer(), revision)
   } catch {
     empty(explain("pdf", info.prefs.locale))
   }
 }
 async function openURL(value: string) {
+  const revision = info.prefs.revision
   const url = new URL(value)
   if (!["http:", "https:", "file:"].includes(url.protocol) || url.username || url.password) fail("pdf")
   const permission = url.protocol === "file:" ? "file:///*" : url.protocol + "//" + url.hostname + "/*"
@@ -432,6 +449,7 @@ async function openURL(value: string) {
   await load(
     decodeURIComponent(url.pathname.split("/").at(-1) || "Document.pdf"),
     await response.arrayBuffer(),
+    revision,
   )
 }
 file.onchange = () => {
@@ -477,9 +495,13 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "local" || !changes.settings) return
   const changed = changes.settings.newValue as Settings
   const pair = changed.prefs.from !== info.prefs.from || changed.prefs.to !== info.prefs.to
-  const refresh = pair || JSON.stringify(info.service) !== JSON.stringify(changed.service)
+  const refresh = pair || !sameEndpoint(info.service, changed.service)
   info = changed
-  if (pair) target = changed.prefs.to
+  if (
+    pair ||
+    (changed.service?.protocol === "apertium" && !apertiumSources(changed.prefs.from).includes(target))
+  )
+    target = changed.prefs.to
   header()
   if (doc && refresh) {
     clearSheets()

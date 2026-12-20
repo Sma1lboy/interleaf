@@ -1,4 +1,4 @@
-import { build } from "esbuild"
+import { build, transform } from "esbuild"
 import { readFile, mkdir, writeFile, copyFile, cp, rm, stat } from "node:fs/promises"
 import { Resvg } from "@resvg/resvg-js"
 import { join } from "node:path"
@@ -38,10 +38,26 @@ const base = {
   logLevel: "warning",
   loader: { ".css": "text" },
 }
+const inlineStyles = {
+  name: "shadow-styles",
+  setup(builder) {
+    builder.onLoad({ filter: /\.css$/ }, async ({ path }) => {
+      const css = await readFile(path, "utf8")
+      const result = await transform(css, {
+        loader: "css",
+        minify: base.minify,
+        target: base.target,
+        charset: "utf8",
+      })
+      return { loader: "text", contents: result.code }
+    })
+  },
+}
 await Promise.all([
   build({
     ...base,
     format: "esm",
+    plugins: [inlineStyles],
     entryPoints: {
       engine: "src/content/index.ts",
       worker: "src/background/worker.ts",
@@ -51,7 +67,12 @@ await Promise.all([
       pcm: "src/video/pcm.ts",
     },
   }),
-  build({ ...base, format: "iife", entryPoints: { content: "src/content/bootstrap.ts" } }),
+  build({
+    ...base,
+    format: "iife",
+    plugins: [inlineStyles],
+    entryPoints: { content: "src/content/bootstrap.ts", float: "src/content/float.ts" },
+  }),
   build({
     ...base,
     loader: { ".css": "css" },
@@ -60,7 +81,7 @@ await Promise.all([
   }),
 ])
 const sizes = await Promise.all(
-  ["content", "engine", "worker", "popup", "pdf"].map(
+  ["content", "float", "engine", "worker", "popup", "pdf"].map(
     async (name) => name + " " + (await stat(out + "/" + name + ".js")).size + " B",
   ),
 )

@@ -1,4 +1,5 @@
 import { translateText } from "../core/bridge"
+import { readingBusy } from "./reading-state"
 import { codeOf } from "../core/errors"
 import type { Preferences } from "../core/model"
 import {
@@ -215,7 +216,7 @@ export class PageReader {
     }
   }
   private async translate(block: Paragraph, unit: Unit, signal: AbortSignal) {
-    this.running++
+    if (++this.running === 1) readingBusy(true)
     try {
       const value = await translateText(block.text, this.prefs, "page", signal)
       if (!this.active || signal.aborted || value === block.text) return
@@ -228,7 +229,7 @@ export class PageReader {
       this.failed++
       unit.errors++
     } finally {
-      this.running--
+      if (--this.running === 0 && this.active) readingBusy(false)
       this.schedule(0)
     }
   }
@@ -343,6 +344,7 @@ export class PageReader {
   }
   stop() {
     this.active = false
+    readingBusy(false)
     document.removeEventListener("scroll", this.scroll, true)
     window.removeEventListener("resize", this.refreshChapters)
     this.observer.disconnect()

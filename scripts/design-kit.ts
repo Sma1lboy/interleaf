@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { zipSync } from "fflate"
+import { board, demoSurface, type Shot } from "./review-layout"
 import { paths } from "../src/ui/controls"
 
 const out = "artifacts"
@@ -24,38 +25,26 @@ for (const size of [16, 24, 32, 48, 64, 128, 256])
   archive[`png/${size}.png`] = await readFile(`dist/icons/${size}.png`)
 const iconZip = zipSync(archive, { level: 9, mtime: new Date(2026, 0, 1) })
 await writeFile(out + "/rove-translate-icons.zip", iconZip)
-const evidence = [
-  "sample-translated",
-  "sample",
-  "input",
-  "pdf",
-  "scan",
-  "film",
-  "speech",
-  "setup",
-  "main",
-  "light",
-  "preferences",
-  "transcribe",
-  "pdf-popup",
-  "cc-active",
-  "page-active",
-  "audio-popup",
-]
+const base = "docs/evidence/" + manifest.version + "/"
+const meta: Record<string, Shot> = JSON.parse(await readFile(base + "index.json", "utf8"))
+const { items, pages, modal } = board(meta)
 const images = Object.fromEntries(
   await Promise.all(
-    evidence.map(async (key) => {
-      const data = await readFile("docs/evidence/" + key + ".png")
-      return [key, "data:image/png;base64," + data.toString("base64")]
+    Object.entries(meta).map(async ([key, { file }]) => {
+      if (!/^[a-z0-9-]+\.(png|webp)$/.test(file)) throw Error("Unexpected review file")
+      const bytes = await readFile(base + file)
+      return [key, "data:image/" + file.split(".")[1] + ";base64," + bytes.toString("base64")]
     }),
   ),
 )
+const script = await readFile("scripts/review.js", "utf8")
+const css = await readFile("scripts/review.css", "utf8")
 const list = [
   [
     "sample-translated",
     "网页",
-    "双语网页",
-    "在正文段落下面阅读译文。切换「仅译文」可以隐藏原文，再点「恢复原文」回到原网页。",
+    "右侧悬浮翻译",
+    "点击画面右侧的悬浮按钮，切换原文与双语。实际使用时可上下拖动按钮，也可以在指定网站隐藏。",
     "main",
   ],
   [
@@ -76,22 +65,22 @@ const list = [
     "scan",
     "扫描页",
     "按页识别",
-    "只有点击「识别并翻译本页」才会发送该页图像。简单版面按原行对齐，复杂版面使用段落视图。",
-    "pdf-popup",
+    "扫描件需使用支持图像的自定义 API。只有点击「识别并翻译本页」才发送该页图像。",
+    "setup",
   ],
   [
     "film",
     "视频字幕",
     "跟随播放进度",
-    "有字幕时读取播放器字幕并提前翻译下一组。没有可读字幕时，可导入 SRT 或 VTT 文件。",
-    "main",
+    "悬浮按钮展开后可切换双语字幕。没有可读字幕时，可在扩展面板导入 SRT 或 VTT 文件。",
+    "cc-active",
   ],
   [
     "speech",
     "语音转写",
     "没有字幕的视频",
-    "点击「转写本页音频」后，转写接口接收标签页音频，翻译接口处理识别出的文字。可以随时停止。",
-    "transcribe",
+    "语音转写单独配置。点击「转写本页音频」后，转写接口接收音频，翻译接口只接收识别出的文字。",
+    "audio-popup",
   ],
 ]
 const palette = [
@@ -109,7 +98,7 @@ const html = `<!doctype html>
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:; script-src 'unsafe-inline'">
-<title>Rove Translate · 界面与图标</title>
+<title>Rove Translate · 悬浮翻译与免费接口</title>
 <link rel="icon" href="data:image/png;base64,${Buffer.from(archive["png/32.png"]).toString("base64")}">
 <style>
 ${tokens}
@@ -167,12 +156,13 @@ dialog img{display:block;max-width:min(96vw,1600px);max-height:92vh;object-fit:c
  .logo-line{gap:16px}.topline{margin-top:12px}.chooser{gap:5px}.chooser button{font-size:12px}
  .logo-line>img{width:60px}.swatch>div{height:42px}.swatch .meta{font-size:11px}.group{gap:2px}
 }
+${css}
 </style></head>
 <body>
 <header>
 <div class="brand"><img alt="" src="data:image/png;base64,${Buffer.from(archive["png/64.png"]).toString("base64")}"><span class="brace">[</span>rove<span class="brace">]</span><span class="title">translate</span></div>
 <span class="version">v${manifest.version}</span><span class="space"></span>
-<nav aria-label="内容"><button id="screens" aria-pressed="true">实测画面</button><button id="assets" aria-pressed="false">图标与主题</button></nav>
+<nav aria-label="内容"><button id="screens" aria-pressed="true">场景预览</button><button id="pages" aria-pressed="false">全部界面 ${items.length}</button><button id="assets" aria-pressed="false">图标与主题</button></nav>
 <button id="theme" class="meta">浅色外观</button>
 </header>
 <main>
@@ -181,15 +171,9 @@ dialog img{display:block;max-width:min(96vw,1600px);max-height:92vh;object-fit:c
 <nav class="chooser" aria-label="功能">${list.map(([, name], i) => `<button data-scene="${i}" aria-pressed="${i === 0}">${name}</button>`).join("")}</nav>
 <div class="group" id="comparison"><button aria-pressed="false" id="before">原文</button><button aria-pressed="true" id="after">双语</button></div>
 </div>
-<div class="current">
-<figure><button id="zoom" aria-label="放大截图"><img id="screen" alt=""></button><figcaption>Chrome for Testing 159.0.8154.108 · 实际扩展截图 · 点击放大</figcaption></figure>
-<aside>
-<h1 id="heading"></h1><p id="description"></p>
-<div class="sample-heading">扩展面板<div class="group"><button id="action" aria-pressed="true">操作</button><button id="config" aria-pressed="false">接口</button></div></div>
-<img id="popup" alt="扩展面板">
-</aside>
-</div>
+${demoSurface}
 </section>
+${pages}
 <section id="assets-panel" hidden>
 <div class="logo-line"><img src="data:image/png;base64,${Buffer.from(archive["png/128.png"]).toString("base64")}" alt="Rove Translate 标记">
 <div><h1 class="page-title">两行文字，一对括号</h1><p class="details">上行是原文，下行是译文。错开的陶土色括号呼应 Rove 的文字标记。</p><span class="meta">JetBrains Mono · System sans · 12 / 13 / 14 / 16 px</span></div>
@@ -198,49 +182,28 @@ dialog img{display:block;max-width:min(96vw,1600px);max-height:92vh;object-fit:c
 <div class="guide-row"><h2 class="page-title">操作图标</h2><span class="meta">24 × 24 · 1.33 px · 点击下载 SVG</span></div>
 <div class="icons">${iconList}</div>
 </section>
-<footer><span>双击项目中的 <code>Start-Preview.command</code>，可在独立浏览器里试用。</span><span class="meta">Rove Translate · Manifest V3</span></footer>
+<footer><span>Chrome 扩展实拍 · 演示使用示例译文 · 预览页不调用翻译接口</span><button id="rt-top">回到顶部 ↑</button></footer>
 </main>
-<dialog id="detail" aria-label="原尺寸预览"><img alt="当前功能的截图"></dialog>
+${modal}
 <script>
-const pictures=${JSON.stringify(images)}
-const cases=${JSON.stringify(list)}
-const el=id=>document.getElementById(id)
-let index=0,before=false,config=false
-const choose=(a,b,on)=>{el(a).ariaPressed=String(on);el(b).ariaPressed=String(!on)}
-function render(){
- const [key,name,title,description,panel]=cases[index]
- el("screen").src=pictures[index===0&&before?"sample":key]
- el("screen").alt=name+"实测画面"
- el("heading").textContent=title
- el("description").textContent=description
- el("comparison").hidden=index!==0
- const currentPanel=index===0&&!before?"page-active":index===4?"cc-active":index===5?"audio-popup":panel
- el("popup").src=pictures[config?"setup":document.documentElement.dataset.theme==="light"&&panel==="main"?"light":currentPanel]
- choose("action","config",!config)
- choose("before","after",before)
- for(const b of document.querySelectorAll("[data-scene]"))b.ariaPressed=String(index===Number(b.dataset.scene))
- for(const item of document.querySelectorAll("[data-color]")){
-   const value=getComputedStyle(document.documentElement).getPropertyValue("--"+item.dataset.color).trim()
-   item.textContent=value.startsWith("rgb")?"14%":value
- }
-}
-for(const b of document.querySelectorAll("[data-scene]"))b.onclick=()=>{index=Number(b.dataset.scene);config=before=false;render()}
-el("action").onclick=()=>{config=false;render()}
-el("config").onclick=()=>{config=true;render()}
-el("before").onclick=()=>{before=true;render()}
-el("after").onclick=()=>{before=false;render()}
-el("theme").onclick=()=>{
- const day=document.documentElement.dataset.theme!=="light"
- document.documentElement.dataset.theme=day?"light":"dark"
- el("theme").textContent=day?"深色外观":"浅色外观"
- render()
-}
-function section(screens){choose("screens","assets",screens);el("screens-panel").hidden=!screens;el("assets-panel").hidden=screens}
-el("screens").onclick=()=>section(true)
-el("assets").onclick=()=>section(false)
-el("zoom").onclick=()=>{el("detail").querySelector("img").src=el("screen").src;el("detail").showModal()}
-el("detail").onclick=()=>el("detail").close()
-render()
+;(()=>{
+${script}
+showReview(${JSON.stringify(images)},${JSON.stringify(meta)},${JSON.stringify(list)},${JSON.stringify(items)})
+})()
 </script></body></html>`
+const review = html.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, "")
+if (
+  Buffer.byteLength(review) > 4_000_000 ||
+  /\/Users\/|PERSONAL_SHARE_TOKEN|chrome-extension:\/\//.test(review)
+)
+  throw Error("Review page rejected")
+await writeFile(out + "/all-pages.html", review)
 await writeFile(out + "/preview.html", html)
-console.log("Preview bytes", Buffer.byteLength(html), "· action icons", Object.keys(paths).length)
+console.log(
+  "Preview bytes",
+  Buffer.byteLength(html),
+  "· action icons",
+  Object.keys(paths).length,
+  "· screens",
+  items.length,
+)

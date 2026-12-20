@@ -5,6 +5,7 @@ import {
   localize,
   type Locale,
   safeSettings,
+  sameEndpoint,
   type Action,
   type Preferences,
   type Service,
@@ -15,10 +16,29 @@ import { extensionPage, openPort } from "./connections"
 import { addFrame, broadcast, command, selectedText, tabAction } from "./tabs"
 import { allowed, allowRetry, clearCache, save, settings, updatePrefs } from "./store"
 import { translate } from "./transport"
+import { floatAction, hiddenSites } from "./float"
+import type { FloatIntent } from "../core/float"
+import { selectApertiumPair } from "../core/free"
+
+const greetings: Record<string, string> = {
+  en: "Good morning.",
+  es: "Buenos días.",
+  fr: "Bonjour.",
+  it: "Buongiorno.",
+  pt: "Bom dia.",
+  ru: "Доброе утро.",
+  uk: "Доброго ранку.",
+  da: "Godmorgen.",
+  no: "God morgen.",
+  sv: "God morgon.",
+  id: "Selamat pagi.",
+  ms: "Selamat pagi.",
+}
 
 async function main(
   m: {
     kind: string
+    intent: FloatIntent
     info: Settings
     service: Service
     prefs: Preferences
@@ -29,6 +49,7 @@ async function main(
   sender: chrome.runtime.MessageSender,
 ) {
   if (m.kind === "public") return safeSettings(await settings())
+  if (m.kind === "float") return floatAction(m.intent, sender)
   if (m.kind === "options") return chrome.runtime.openOptionsPage()
   if (m.kind === "seek-capture" && sender.tab?.id !== undefined)
     return resetCapture(sender.tab.id, sender.frameId)
@@ -36,6 +57,10 @@ async function main(
     return stopCapture(sender.tab.id, undefined, sender.frameId)
   if (!extensionPage(sender)) fail("access")
   switch (m.kind) {
+    case "float-count":
+      return hiddenSites()
+    case "float-clear":
+      return hiddenSites(true)
     case "retry":
       return allowRetry()
     case "selected":
@@ -44,8 +69,8 @@ async function main(
       return settings()
     case "save": {
       const old = await settings()
-      const reset = JSON.stringify(old.service) !== JSON.stringify(m.info.service)
-      if (reset || JSON.stringify(old.speech) !== JSON.stringify(m.info.speech)) await stopCapture()
+      const reset = !sameEndpoint(old.service, m.info.service)
+      if (reset || !sameEndpoint(old.speech, m.info.speech)) await stopCapture()
       const info = await save(m.info)
       if (old.prefs.locale !== info.prefs.locale) await updateMenus(info.prefs.locale)
       await broadcast({ op: "prefs", settings: safeSettings(info), reset })
@@ -62,9 +87,13 @@ async function main(
       const svc = normalize(m.service)
       await allowed(svc)
       const start = Date.now()
+      const pair =
+        svc.protocol === "apertium" && m.prefs
+          ? selectApertiumPair(m.prefs)
+          : ({ from: "en", to: "zh-CN" } as const)
       const [answer] = await translate(
         svc,
-        { texts: ["Good morning."], from: "en", to: "zh-CN", purpose: "text" },
+        { texts: [greetings[pair.from]], ...pair, purpose: "text" },
         new AbortController().signal,
       )
       return { answer, elapsed: Date.now() - start }

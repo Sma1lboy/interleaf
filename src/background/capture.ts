@@ -41,6 +41,11 @@ async function shutdown(ctx: Capture, reason?: string) {
   await Promise.allSettled([
     chrome.runtime.sendMessage({ to: "offscreen", cmd: "stop", token: ctx.token }),
     chrome.action.setBadgeText({ tabId: ctx.tabId, text: "" }),
+    chrome.tabs.sendMessage(
+      ctx.tabId,
+      { kind: "float-activity", activity: { captions: false, audio: false } },
+      { frameId: 0 },
+    ),
     deliver(ctx, { op: "audio", on: false }),
   ])
   if (reason) await deliver(ctx, { op: "problem", error: reason }).catch(() => {})
@@ -116,7 +121,7 @@ export async function startCapture(tabId: number, frameId: number) {
         streamId,
         token: ctx.token,
         speech,
-        pair: { from: prefs.from, to: prefs.to },
+        pair: { from: prefs.from, to: prefs.to, revision: prefs.revision },
       })
       if ((await active())?.token !== ctx.token) fail("canceled")
       const applied = await deliver(ctx, { op: "audio", on: true })
