@@ -112,7 +112,7 @@ export function liveCaptions(scope: ParentNode) {
 const choices = "subtitles captions".split(" ")
 export function preferredTrack(video: HTMLVideoElement, locale: string) {
   const valid = Array.from(video.textTracks).filter(
-    (t) => choices.includes(t.kind) && t.label !== "Rove Translate",
+    (t) => choices.includes(t.kind) && t.label !== "Interleaf",
   )
   const requested =
     valid.find((t) => t.language === locale) ||

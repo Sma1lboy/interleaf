@@ -15,12 +15,12 @@ import {
   button,
   div,
   el,
-  icon,
   iconBtn,
   langOptions,
   pick,
   segmented,
   span,
+  strokeIcon,
   wordmark,
 } from "../ui/controls"
 import { mountSheet } from "./sheet"
@@ -49,6 +49,7 @@ let mounts = new Map<number, AbortController>()
 let pages: HTMLElement[] = []
 let pageInput: HTMLInputElement
 let percent: HTMLButtonElement
+const gutter = 44 // Room between the two sheets for the bent line that joins a pair.
 let pane = "translated"
 let target = info.prefs.to
 let acceptedService = info.prefs.revision
@@ -67,10 +68,10 @@ function header() {
   const middle = div("items page-head")
   const right = div("items right-head")
   if (doc) {
-    const filename = span("ellipsis mono file-name", title)
+    const filename = span("ellipsis file-name", title)
     filename.title = title
     left.append(span("separator"), filename)
-    pageInput = el("input", "number mono")
+    pageInput = el("input", "number")
     pageInput.type = "text"
     pageInput.inputMode = "numeric"
     pageInput.value = String(pageNumber)
@@ -83,12 +84,12 @@ function header() {
       if (e.key === "Enter") pageInput.blur()
     }
     pageInput.onfocus = () => pageInput.select()
-    percent = button(Math.round(zoom * 100) + "%", "zoom mono", () => zoomTo(1))
+    percent = button(Math.round(zoom * 100) + "%", "zoom", () => zoomTo(1))
     percent.title = tr("适合宽度", "Fit width")
     middle.append(
       iconBtn("right", tr("上一页", "Previous page"), () => jump(pageNumber - 1)),
       pageInput,
-      span("meta mono", "/ " + doc.numPages),
+      span("meta", "/ " + doc.numPages),
       iconBtn("right", tr("下一页", "Next page"), () => jump(pageNumber + 1)),
       span("separator"),
       iconBtn("minus", tr("缩小", "Zoom out"), () => zoomTo(zoom - 0.15)),
@@ -129,8 +130,15 @@ function header() {
 function empty(message?: string) {
   header()
   const group = div("empty")
+  const art = strokeIcon(
+    "M3 5h7a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1ZM14 5h7a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z",
+    88,
+  )
+  const lines = strokeIcon("M4.5 8h4m-4 6h4m-4 2h2.5M15.5 8h4m-4 2h4m-4 6h2.5").firstElementChild!
+  const bent = strokeIcon("M4.5 10.5h5.5l4 3h5.5").firstElementChild!
+  art.append(lines, bent)
   group.append(
-    icon("pdf", 44),
+    art,
     el("h1", "", tr("双页 PDF", "Side-by-side PDF")),
     el(
       "p",
@@ -157,7 +165,8 @@ function empty(message?: string) {
 }
 function inspect(original: string, translated: string) {
   const close = iconBtn("exit", tr("关闭", "Close"), () => detail.close())
-  const header = div("header", wordmark(), span("spacer"), close)
+  const label = tr("段落对照", "Compare passage")
+  const header = div("header", el("h2", "title", label), span("spacer"), close)
   const copy = button(
     tr("复制译文", "Copy translation"),
     "quiet",
@@ -167,7 +176,6 @@ function inspect(original: string, translated: string) {
     },
     "copy",
   )
-  const label = tr("段落对照", "Compare passage")
   detail.ariaLabel = label
   detail.replaceChildren(
     header,
@@ -302,7 +310,7 @@ function watch() {
 function sheetWidth() {
   return Math.max(
     220,
-    Math.floor(((viewer.clientWidth - (small.matches ? 24 : 52)) / (small.matches ? 1 : 2)) * zoom),
+    Math.floor(((viewer.clientWidth - (small.matches ? 24 : 56 + gutter)) / (small.matches ? 1 : 2)) * zoom),
   )
 }
 function resize() {
@@ -311,7 +319,7 @@ function resize() {
   const ratio = (viewer.scrollTop - current.offsetTop) / current.offsetHeight
   viewer.style.setProperty("--sheet-width", sheetWidth() + "px")
   const cols = small.matches ? 1 : 2
-  viewer.style.setProperty("--pair-width", sheetWidth() * cols + 16 * (cols - 1) + "px")
+  viewer.style.setProperty("--pair-width", sheetWidth() * cols + gutter * (cols - 1) + "px")
   viewer.scrollTop = current.offsetTop + ratio * current.offsetHeight
 }
 function zoomTo(value: number) {
@@ -338,7 +346,7 @@ function jump(page: number) {
   pageNumber = Math.max(1, Math.min(doc.numPages, page))
   const node = pages[pageNumber - 1]
   pageInput.value = String(pageNumber)
-  viewer.scrollTop = node.offsetTop - 12
+  viewer.scrollTop = node.offsetTop - 16
 }
 async function reset() {
   key++
@@ -384,13 +392,14 @@ async function load(name: string, input: ArrayBuffer, revision: number | undefin
     baseWidth = base.width
     baseHeight = base.height
     header()
-    document.title = title + " · Rove Translate"
+    document.title = title + " · Interleaf"
     viewer.className = "document"
     viewer.dataset.pane = pane
+    viewer.style.setProperty("--gutter", gutter + "px")
     viewer.style.setProperty("--ratio", String(baseWidth / baseHeight))
     viewer.style.setProperty("--sheet-width", sheetWidth() + "px")
     const count = small.matches ? 1 : 2
-    viewer.style.setProperty("--pair-width", sheetWidth() * count + 16 * (count - 1) + "px")
+    viewer.style.setProperty("--pair-width", sheetWidth() * count + gutter * (count - 1) + "px")
     pages = Array.from({ length: doc.numPages }, (_, i) => {
       const item = el("section", "paper-pair")
       item.dataset.n = String(i + 1)

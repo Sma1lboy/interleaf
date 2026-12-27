@@ -126,7 +126,7 @@ export async function startCapture(tabId: number, frameId: number) {
       if ((await active())?.token !== ctx.token) fail("canceled")
       const applied = await deliver(ctx, { op: "audio", on: true })
       if (!applied?.ok) fail("capture")
-      await chrome.action.setBadgeBackgroundColor({ tabId, color: "#b5532f" })
+      await chrome.action.setBadgeBackgroundColor({ tabId, color: "#0a5bc4" })
       await chrome.action.setBadgeText({ tabId, text: "●" })
     } catch {
       await stopCapture(tabId)

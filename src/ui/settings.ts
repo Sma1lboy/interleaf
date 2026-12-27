@@ -30,12 +30,14 @@ import {
   icon,
   iconBtn,
   langOptions,
+  notice,
   pick,
   segmented,
   span,
   toggle,
   wordmark,
   type Choice,
+  type Tone,
 } from "./controls"
 
 type SettingsInput = {
@@ -53,7 +55,7 @@ function field(
   locale: "en" | "zh" = "zh",
 ) {
   const tr = localize(locale)
-  const control = el("input", "field mono")
+  const control = el("input", "field")
   control.id = crypto.randomUUID()
   control.value = value
   control.type = secret ? "password" : "text"
@@ -115,11 +117,10 @@ export function showSettings({ container, info, back, complete, speech = false }
   const standardPair = info.previousPair ?? { from: prefs.from, to: prefs.to }
   const limitedPair = selectApertiumPair(prefs)
   const draft = { ...prefs }
-  const header = div("header", wordmark(), span("spacer"))
-  if (back) {
-    const close = iconBtn("exit", tr("返回", "Back"), back)
-    header.append(close)
-  }
+  const title = el("h1", "title", tr("翻译接口", "Translation"))
+  const header = back
+    ? div("header", iconBtn("back", tr("返回", "Back"), back), title)
+    : div("header", wordmark(), span("spacer"), title)
   const form = el("form", "settings-form")
   form.autocomplete = "off"
   const url = field("API Endpoint", stored.url, "https://api.example.com/v1")
@@ -147,8 +148,7 @@ export function showSettings({ container, info, back, complete, speech = false }
       paintSource()
     },
   )
-  const headerRow = div("heading", el("h1", "title", tr("翻译接口", "Translation")), mode)
-  const protocolRow = div("row protocol-row", span("label-small", tr("接口协议", "Protocol")), protocol.box)
+  const protocolRow = div("field-block", span("label-small", tr("接口协议", "Protocol")), protocol.box)
   const hint = el("p", "hint")
   function summary() {
     const mode = protocol.select.value
@@ -180,7 +180,7 @@ export function showSettings({ container, info, back, complete, speech = false }
   protocol.select.onchange = summary
   url.control.addEventListener("input", summary)
   model.control.addEventListener("input", summary)
-  const manual = div("manual-fields", protocolRow, url.wrap, model.wrap, key.wrap, hint)
+  const manual = div("manual-fields", protocolRow, url.wrap, div("two", model.wrap, key.wrap), hint)
   const radios = div("services")
   radios.role = "radiogroup"
   radios.ariaLabel = tr("免费翻译接口", "Free services")
@@ -205,14 +205,7 @@ export function showSettings({ container, info, back, complete, speech = false }
       }
     }
     radios.append(
-      el(
-        "label",
-        "service-option",
-        radio,
-        span("service-label", item.name),
-        span("spacer"),
-        span("meta", captions[id]),
-      ),
+      el("label", "service-option", radio, div("lines", span("", item.name), span("meta", captions[id]))),
     )
   }
   const pairs = apertiumLanguages.flatMap((from) =>
@@ -230,11 +223,7 @@ export function showSettings({ container, info, back, complete, speech = false }
       paintSource()
     },
   )
-  const directionRow = div(
-    "row direction-row",
-    span("label-small", tr("语言方向", "Language pair")),
-    direction.box,
-  )
+  const directionRow = div("row", span("", tr("语言方向", "Language pair")), direction.box)
   const freeNote = el("p", "hint")
   const publicFields = div("free-fields", radios, directionRow, freeNote)
   let revision = 0
@@ -279,18 +268,18 @@ export function showSettings({ container, info, back, complete, speech = false }
     speechURLInput.control.dispatchEvent(new Event("input", { bubbles: true }))
     speechModel.control.value = "whisper-1"
     speechKey.control.value = ""
-    display(tr("请保持 Start-Speech.command 运行。", "Keep Start-Speech.command running."), "")
+    display(tr("请保持 Start-Speech.command 运行。", "Keep Start-Speech.command running."))
   })
   speechURLInput.wrap.prepend(div("field-heading", speechURLInput.title, localSpeech))
   const audio = el("details")
   const audioTitle = el(
     "summary",
     "",
-    icon("sound"),
+    icon("sound", 20),
     tr("无字幕视频转写", "Speech to text"),
     span("spacer"),
     span("meta", info.speech ? tr("已设置", "Set") : tr("可选", "Optional")),
-    icon("right", 12),
+    icon("right"),
   )
   const audioBody = div(
     "details-content",
@@ -406,19 +395,16 @@ export function showSettings({ container, info, back, complete, speech = false }
     el(
       "summary",
       "",
-      icon("settings"),
+      icon("settings", 20),
       tr("输入与外观", "Input & appearance"),
       span("spacer"),
-      icon("right", 12),
+      icon("right"),
     ),
     advanced,
   )
   const feedback = div("notice")
   feedback.role = "status"
-  function display(text: string, tone = "") {
-    feedback.className = "notice " + tone
-    feedback.textContent = text
-  }
+  const display = (text: string, tone: Tone = "") => notice(feedback, text, tone)
   const test = button(tr("测试连接", "Test API"), "quiet", () => void submit(true))
   const save = button(tr("保存", "Save"), "primary", () => {})
   save.type = "submit"
@@ -438,7 +424,7 @@ export function showSettings({ container, info, back, complete, speech = false }
       const cfg = service()
       const asr = testOnly ? null : speechConfig()
       const submittedPrefs = { ...draft }
-      display(testOnly ? tr("正在翻译测试句…", "Testing translation…") : tr("正在保存…", "Saving…"))
+      display(testOnly ? tr("正在翻译测试句…", "Testing translation…") : tr("正在保存…", "Saving…"), "busy")
       await grant(asr ? [cfg, asr] : [cfg])
       if (testOnly) {
         const result = await send<{ elapsed: number; answer: string }>({
@@ -447,14 +433,14 @@ export function showSettings({ container, info, back, complete, speech = false }
           prefs: submittedPrefs,
         })
         if (submitted === revision)
-          display("✓  " + result.answer.slice(0, 90) + "  ·  " + result.elapsed + " ms", "pass")
+          display(result.answer.slice(0, 90) + "  ·  " + result.elapsed + " ms", "pass")
       } else {
         const updated = await send<Settings>({
           kind: "save",
           info: { service: cfg, speech: asr, prefs: submittedPrefs },
         })
         draft.revision = updated.prefs.revision
-        display(tr("✓ 已保存", "✓ Saved"), "pass")
+        display(tr("已保存", "Saved"), "pass")
         complete(updated)
       }
     } catch (error) {
@@ -475,7 +461,7 @@ export function showSettings({ container, info, back, complete, speech = false }
       test.disabled = save.disabled = false
     }
   }
-  const base = div("api-fields", headerRow, manual, publicFields)
+  const base = div("api-fields", mode, manual, publicFields)
   const headerNodes = Array.from(header.childNodes)
   const backToAPI = iconBtn("back", tr("返回接口设置", "Back to API"), () => {
     const active = form.querySelector<HTMLDetailsElement>("details[open]")
@@ -488,11 +474,10 @@ export function showSettings({ container, info, back, complete, speech = false }
   const subTitle = el("h1", "title")
   function updateNav() {
     const panel = form.querySelector<HTMLDetailsElement>("details[open]")
-    header.classList.toggle("subhead", !!panel)
     if (panel) {
       subTitle.textContent =
         panel === audio ? tr("无字幕视频转写", "Speech to text") : tr("输入与外观", "Input & appearance")
-      header.replaceChildren(backToAPI, subTitle, span("spacer"), wordmark())
+      header.replaceChildren(backToAPI, subTitle)
       if (document.activeElement?.tagName === "SUMMARY") backToAPI.focus()
     } else header.replaceChildren(...headerNodes)
     display("")

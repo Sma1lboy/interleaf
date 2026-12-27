@@ -161,6 +161,7 @@ export interface Paragraph {
   nodes: Node[]
   text: string
   tokens: Token[]
+  prose?: boolean
 }
 function textFor(node: Node, tokens: Token[], depth = 0): string {
   if (node.nodeType === Node.TEXT_NODE) return node.textContent || ""
@@ -216,6 +217,12 @@ export function paragraphs(owner: HTMLElement, prefs: Preferences) {
       style.display.includes("grid") ||
       style.position === "fixed" ||
       style.position === "sticky")
+  // Only running text gets the bent line. Short labels, headings and centred or right-to-left copy stay plain.
+  const prose =
+    /^(?:P|BLOCKQUOTE|DD)$/.test(owner.tagName) &&
+    style.direction === "ltr" &&
+    /^(?:start|left|justify|-webkit-auto)$/.test(style.textAlign) &&
+    !/^(?:ar|fa|he)$/.test(prefs.to)
   let nodes: Node[] = []
   function finish() {
     if (!nodes.length) return
@@ -229,7 +236,7 @@ export function paragraphs(owner: HTMLElement, prefs: Preferences) {
     if (plain.length > 0 && text.length <= 32000 && readable(plain) && !isTarget(plain, prefs)) {
       const first = nodes.find((n) => n.nodeType === 1 || n.textContent?.trim())
       const solo = first instanceof HTMLElement && nodes.every((n) => n === first || !n.textContent?.trim())
-      if (!constrained) groups.push({ nodes, text, tokens, owner })
+      if (!constrained) groups.push({ nodes, text, tokens, owner, prose: prose && plain.length > 40 })
       else if (solo && (first.tagName !== "A" || plain.length > 24)) {
         // Keep a label and its translation in the same flex or grid cell.
         const nested = Array.from(first.childNodes)
@@ -284,6 +291,19 @@ function appendTranslated(wrapper: HTMLElement, result: string, tokens: Token[])
   }
   parent.append(result.slice(at))
 }
+// Everything is an inline style with gradients. Nothing is fetched, so a strict page CSP has nothing to block.
+const bilingual =
+  "display:block!important;min-width:0;white-space:normal;overflow-wrap:anywhere;font:inherit;color:inherit;letter-spacing:normal;text-indent:0;"
+const ray = "#2b7fe0"
+const bentLine =
+  `padding:.1em 0 .1em 24px;background:linear-gradient(to top right,transparent calc(50% - 1px),${ray} 50%,transparent calc(50% + 1px)) 1px 4px/9px 11px no-repeat,` +
+  `linear-gradient(${ray},${ray}) 1px 0/1.5px 5px no-repeat,linear-gradient(${ray} 50%,transparent) 9px 14px/1.5px calc(100% - 16px) no-repeat;`
+function rhythm({ owner, prose }: Paragraph, split: boolean) {
+  const heading = /^H([1-6])$/.exec(owner.tagName)
+  if (heading) return `margin:.25em 0 0;font-size:${heading[1] === "1" ? 0.7 : 0.82}em;line-height:1.4`
+  if (prose && !split) return "margin:.4em 0 .1em;font-size:.95em;line-height:1.7;" + bentLine
+  return "margin:.18em 0 .16em;font-size:.95em;line-height:1.5"
+}
 export class Rendered {
   private hidden = new Map<Node, () => void>()
   readonly output: HTMLElement
@@ -314,7 +334,7 @@ export class Rendered {
     const box = this.output
     box.style.cssText = only
       ? "display:inline!important;white-space:inherit;font:inherit;color:inherit;overflow-wrap:anywhere"
-      : "display:block!important;min-width:0;margin:.18em 0 .16em;white-space:normal;overflow-wrap:anywhere;font:inherit;font-size:.95em;line-height:1.5;color:inherit;letter-spacing:normal;opacity:.91"
+      : bilingual + rhythm(this.paragraph, !!this.break)
     if (this.break) {
       this.break.hidden = only
       box.style.setProperty("display", "inline", "important")

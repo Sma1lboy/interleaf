@@ -14,15 +14,11 @@
 * {
   box-sizing: border-box;
 }
-[hidden] {
-  display: none !important;
-}
 .rail {
-  interpolate-size: allow-keywords;
-  --size: 38px;
-  --curve: cubic-bezier(0.16, 1, 0.3, 1);
+  --size: 56px;
   --gap: calc(var(--size) / 2 + 10px);
-  font: 500 13px/1.4 var(--font-sans);
+  font: 500 12px/16px var(--font-sans);
+  -webkit-font-smoothing: antialiased;
   direction: ltr;
   color: var(--ink);
   pointer-events: auto;
@@ -30,232 +26,241 @@
   position: fixed;
   right: max(0px, env(safe-area-inset-right));
   top: clamp(var(--gap), var(--y, 56dvh), calc(100dvh - var(--gap)));
-  transform: translateY(-50%);
-  display: flex;
-  align-items: center;
-  flex-direction: row-reverse;
   height: var(--size);
-  border: 1px solid var(--line);
-  border-right: 0;
-  background: var(--surface);
-  box-shadow:
-    0 2px 9px #0002,
-    0 1px 2px #0001;
-  border-radius: 11px 0 0 11px;
+  transform: translateY(-50%);
   -webkit-tap-highlight-color: transparent;
-  isolation: isolate;
-}
-.rail[data-theme="light"] {
-  box-shadow:
-    0 2px 10px #1a19171a,
-    0 1px 2px #1a191711;
 }
 button {
   font: inherit;
   border: 0;
   padding: 0;
   margin: 0;
-  color: var(--muted);
+  color: inherit;
   cursor: pointer;
-  background: transparent;
+  background: none;
   appearance: none;
-  display: inline-flex;
+  display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-sm);
-  gap: 0;
-  height: calc(var(--size) - 8px);
-  width: calc(var(--size) - 8px);
-}
-button:hover {
-  color: var(--ink);
-  background: var(--hover);
-}
-button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-button svg {
-  pointer-events: none;
-  display: block;
-  flex-shrink: 0;
-}
-button[aria-pressed="true"] {
-  color: var(--accent);
-  background: var(--accent-soft);
-}
-.trigger {
-  color: var(--ink);
-  height: 100%;
-  width: auto;
-  border-radius: 10px 0 0 10px;
-  touch-action: none;
-  padding: 0;
+  gap: 3px;
   white-space: nowrap;
 }
-.trigger .mark {
-  display: grid;
-  place-items: center;
-  width: calc(var(--size) - 2px);
+button:focus-visible {
+  outline: 2px solid var(--mark);
+  outline-offset: -3px;
 }
-.mark .bars {
-  stroke: var(--ink);
+svg {
+  pointer-events: none;
+  display: block;
+  flex: none;
 }
-.mark .brackets {
-  stroke: var(--accent);
+
+/* Edge handle */
+.trigger {
+  position: relative;
+  isolation: isolate;
+  height: 100%;
+  width: 44px;
+  border-radius: 18px 0 0 18px;
+  touch-action: none;
+}
+.trigger::before {
+  padding-right: 0;
+}
+.trigger .word {
+  display: none;
+}
+.rail[data-open] .trigger {
+  width: 60px;
+}
+/* The mark is taller than the tray icons. Pull it in so both captions share a baseline. */
+.rail[data-open] .trigger .lens {
+  margin-block: -2px;
+}
+.rail[lang="en"][data-open] .trigger {
+  width: 70px;
+}
+.rail[data-open] .trigger .word {
+  display: block;
 }
 .trigger[aria-pressed="true"] {
   background: var(--accent);
-  color: var(--paper);
+  color: var(--on-accent);
 }
-.trigger[aria-pressed="true"] .mark path {
-  stroke: var(--paper);
+.trigger[aria-pressed="true"]::before {
+  opacity: 0.4;
 }
-.trigger .word {
-  line-height: 1;
+.trigger[aria-pressed="true"] .lens {
+  --ray: currentColor;
 }
-.trigger .word::before {
+.trigger[aria-pressed="true"]:hover {
+  background: var(--accent-hover);
+}
+.trigger[aria-pressed="true"]:focus-visible {
+  outline-color: var(--on-accent);
+}
+.rail[data-video] .trigger::after {
   content: "";
-  display: inline-block;
-  width: 11px;
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  height: 6px;
+  width: 6px;
+  background: var(--ray);
+  border-radius: 50%;
 }
+.rail[data-video] .trigger[aria-pressed="true"]::after {
+  background: var(--on-accent);
+}
+
+/* Tray */
 .tray {
+  position: absolute;
+  isolation: isolate;
+  top: 0;
+  right: calc(100% + 6px);
+  height: 100%;
   display: flex;
-  align-items: center;
   flex-direction: row-reverse;
-  gap: 1px;
+  padding: 4px;
+  border-radius: 18px;
+}
+/* Keep the pointer inside the control while it crosses the gap. */
+.tray::after {
+  content: "";
+  position: absolute;
+  left: 100%;
+  top: 0;
+  width: 8px;
+  height: 100%;
 }
 .tray button {
-  flex-shrink: 0;
+  min-width: 56px;
+  padding-inline: 8px;
+  border-radius: 14px;
 }
-.tray button:first-child {
-  margin-right: 4px;
+.tray button:hover {
+  background: var(--menu);
 }
-.tray button:last-child {
-  margin-left: 3px;
+.tray button[aria-pressed="true"] {
+  color: var(--mark);
+  font-weight: 580;
 }
-.tray,
-.word {
-  width: max-content;
-  min-width: 0;
-  overflow: clip;
-  white-space: nowrap;
-}
-.rail[data-open] .trigger {
-  border-radius: 6px 0 0 6px;
-}
-.rail[data-open] .trigger:hover {
-  background: var(--inset);
-}
-.rail[data-open] .trigger[aria-pressed="true"]:hover {
-  background: color-mix(in srgb, var(--accent) 93%, var(--ink));
-}
-.rail:not([data-open]) .tray,
-.rail:not([data-open]) .word {
-  width: 0;
-  opacity: 0;
+.rail:not([data-open]) .tray {
   visibility: hidden;
   pointer-events: none;
-}
-.rail:not([data-open]):not([data-drag]):not(:has(:focus-visible)) {
-  opacity: 0.86;
-  translate: 3px 0;
 }
 .rail[data-drag],
 .rail[data-drag] button {
   cursor: grabbing;
 }
-.rail[data-video] .trigger::after {
-  content: "";
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  height: 5px;
-  width: 5px;
-  background: var(--accent);
-  border-radius: 50%;
-}
-.rail[data-video] .trigger[aria-pressed="true"]::after {
-  background: var(--paper);
-}
+
+/* Messages */
 .tip {
   pointer-events: none;
-  font: 400 12px/1.55 var(--font-sans);
+  font: 400 13px/1.5 var(--font-sans);
   position: absolute;
-  top: calc(100% + 7px);
-  right: 6px;
+  isolation: isolate;
+  top: calc(100% + 8px);
+  right: 8px;
   width: max-content;
-  max-width: min(238px, calc(100vw - 20px));
-  color: var(--ink);
-  background: var(--surface);
-  border: 1px solid var(--line);
+  max-width: min(260px, calc(100vw - 20px));
   border-radius: var(--radius-sm);
-  padding: 5px 9px;
-  box-shadow: 0 2px 8px #0002;
+  padding: 9px 13px;
 }
 .rail[data-bottom] .tip {
   top: auto;
-  bottom: calc(100% + 7px);
+  bottom: calc(100% + 8px);
 }
 .tip:empty {
   display: none;
 }
+
 @media (prefers-reduced-motion: no-preference) {
-  .rail:not([data-drag]) {
+  .trigger {
     transition:
-      opacity 0.15s,
-      translate 0.15s var(--curve);
+      width 0.2s var(--curve),
+      background-color 0.2s;
   }
-  button {
+  .trigger .lens {
+    transition: transform 0.16s var(--curve);
+  }
+  .rail:not([data-drag]) .trigger:active .lens {
+    transform: scale(0.9);
+  }
+  .tray button {
+    transition: background-color 0.15s;
+  }
+  .rail[data-open] .tray {
     transition:
-      background-color 0.14s,
-      color 0.14s;
+      opacity 0.14s,
+      transform 0.22s var(--curve);
   }
-  .rail:not([data-drag]) button:active svg {
-    transform: scale(0.93);
-  }
-  .rail:not([data-drag]) :is(.tray, .word) {
+  .rail:not([data-open]) .tray {
+    opacity: 0;
+    transform: translateX(14px) scale(0.96);
+    transform-origin: 100% 50%;
     transition:
-      width 0.17s var(--curve),
-      opacity 0.12s;
+      opacity 0.1s,
+      transform 0.14s,
+      visibility 0s 0.14s;
   }
   .tip {
-    animation: rove-slide 0.15s var(--curve);
+    animation: tip 0.18s var(--curve);
   }
-  .rail[data-working] .bars {
-    stroke-dasharray: 10 14;
-    animation: rove-reading 1s ease-in-out 0.16s infinite;
-  }
-  @keyframes rove-reading {
-    from {
-      stroke-dashoffset: 0;
-    }
-    to {
-      stroke-dashoffset: -24;
-    }
-  }
-  @keyframes rove-slide {
+  @keyframes tip {
     from {
       opacity: 0;
-      transform: translateX(6px);
+      transform: translateY(-4px);
     }
-    to {
+  }
+  /* Working: light enters the slab, bends, and writes the second line. */
+  .rail[data-working] :is(.bend, .target) {
+    animation: refract 1.3s var(--curve) 0.16s infinite both;
+  }
+  .rail[data-working] .target {
+    animation-name: write;
+  }
+  @keyframes refract {
+    0% {
+      opacity: 0;
+    }
+    20%,
+    80% {
+      opacity: 0.5;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes write {
+    0%,
+    12% {
+      clip-path: inset(0 100% 0 0);
       opacity: 1;
-      transform: translateX(0);
+    }
+    55%,
+    80% {
+      clip-path: inset(0);
+      opacity: 1;
+    }
+    100% {
+      clip-path: inset(0);
+      opacity: 0;
     }
   }
 }
 @media (pointer: coarse) {
   .rail {
-    --size: 46px;
-  }
-  .tray button {
-    width: 40px;
-    height: 40px;
+    --size: 60px;
   }
 }
 @media (max-width: 290px) {
-  .word {
+  .tray button {
+    min-width: 44px;
+  }
+  .tray .word {
     display: none;
   }
 }
@@ -265,12 +270,6 @@ button[aria-pressed="true"] {
   }
 }
 @media (forced-colors: active) {
-  .rail {
-    border: 1px solid ButtonText;
-  }
-  .mark path {
-    stroke: ButtonText;
-  }
   .trigger[aria-pressed="true"] {
     outline: 2px solid Highlight;
   }

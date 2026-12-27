@@ -9,14 +9,43 @@ if (manifest.version !== pkg.version) throw Error("package and manifest versions
 await rm(out, { recursive: true, force: true })
 await cp("public", out, { recursive: true })
 await mkdir(join(out, "icons"))
-const svg = await readFile("src/assets/parallel.svg", "utf8")
+// Toolbar sizes are redrawn on whole pixels: [grid, bar thickness, bar spacing, top, side, corner].
+// The 64 px master covers 64 and up. A light tile keeps both inks readable on light and dark toolbars.
+const small = {
+  16: [16, 2, 6, 2, 2, 4],
+  24: [24, 2, 8, 5, 4, 5.5],
+  32: [32, 3, 10, 7, 6, 7],
+  48: [48, 4, 16, 10, 8, 11],
+}
+function lens([n, thick, pitch, top, side, corner]) {
+  const face = (y, edge) => +(n / 2 + edge * n * 0.1 + 0.2 * (n / 2 - y)).toFixed(2)
+  const rows = [top, top + pitch]
+  const source = rows
+    .map((y) => `M${side} ${y}H${face(y, -1)}L${face(y + thick, -1)} ${y + thick}H${side}z`)
+    .join("")
+  const target = rows
+    .map((y) => y + pitch / 2)
+    .map((y) => `M${face(y, 1)} ${y}H${n - side}V${y + thick}H${face(y + thick, 1)}z`)
+    .join("")
+  const bend = rows
+    .map((y) => [y, y + pitch / 2])
+    .map(
+      ([a, b]) =>
+        `M${face(a, -1)} ${a}L${face(b, 1)} ${b}L${face(b + thick, 1)} ${b + thick}L${face(a + thick, -1)} ${a + thick}z`,
+    )
+    .join("")
+  const slab = `M${face(0, -1)} 0H${face(0, 1)}L${face(n, 1)} ${n}H${face(n, -1)}z`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}">
+<rect width="${n}" height="${n}" rx="${corner}" fill="#fcfdfe"/><path d="${slab}" fill="#2b7fe0" opacity="${n === 16 ? 0.3 : 0.2}"/>${n === 16 ? "" : `<path d="${bend}" fill="#7aaeea"/>`}
+<path d="${source}" fill="#0d1b27"/><path d="${target}" fill="#1f74d8"/>
+<rect x=".5" y=".5" width="${n - 1}" height="${n - 1}" rx="${corner - 0.5}" fill="none" stroke="#0d1b27" stroke-opacity=".2"/></svg>`
+}
+const master = await readFile("src/assets/parallel.svg", "utf8")
 for (const width of [16, 24, 32, 48, 64, 128, 256]) {
+  const svg = small[width] ? lens(small[width]) : master
   const pixels = new Resvg(svg, { fitTo: { mode: "width", value: width } }).render()
   await writeFile(join(out, "icons", width + ".png"), pixels.asPng())
 }
-const mono = "node_modules/@fontsource-variable/jetbrains-mono/"
-await copyFile(mono + "files/jetbrains-mono-latin-wght-normal.woff2", out + "/mono.woff2")
-await copyFile(mono + "LICENSE", out + "/FONT-LICENSE.txt")
 const lib = "node_modules/pdfjs-dist"
 await mkdir(out + "/pdfjs")
 await copyFile(lib + "/LICENSE", out + "/pdfjs/LICENSE.txt")
@@ -76,7 +105,6 @@ await Promise.all([
   build({
     ...base,
     loader: { ".css": "css" },
-    external: ["*.woff2"],
     entryPoints: { ui: "src/ui/ui.css", reader: "src/pdf/reader.css" },
   }),
 ])
@@ -85,4 +113,4 @@ const sizes = await Promise.all(
     async (name) => name + " " + (await stat(out + "/" + name + ".js")).size + " B",
   ),
 )
-console.log("Rove Translate", pkg.version, "·", sizes.join(" · "))
+console.log("Interleaf", pkg.version, "·", sizes.join(" · "))

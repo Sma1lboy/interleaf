@@ -1,6 +1,6 @@
 # Bilibili Index 翻译助手
 
-这个可选助手只用于 Rove Translate 的「Bilibili Index」。Google、MyMemory、Apertium 和自定义服务都可以单独使用。
+这个可选助手只用于 Interleaf 的「Bilibili Index」。Google、MyMemory、Apertium 和自定义服务都可以单独使用。
 
 1. 安装 [Node.js](https://nodejs.org/) 22.13 或更高版本。将助手包解压到本机，保留 `scripts` 目录。
 2. macOS 双击 `Start-Index.command`，也可以在解压目录运行 `node scripts/index-translate.mjs`。看到「Index 翻译助手已就绪」后保留窗口。

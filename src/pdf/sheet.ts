@@ -6,7 +6,7 @@ import { explain, codeOf } from "../core/errors"
 import { isTarget } from "../core/language"
 import { localize, type Preferences } from "../core/model"
 import { freeSources, isFree } from "../core/free"
-import { button, div, el } from "../ui/controls"
+import { button, div, el, strokeIcon } from "../ui/controls"
 import { layout, translateBlock, type Block } from "./layout"
 
 const pct = (v: number, total: number) => (v / total) * 100 + "%"
@@ -65,12 +65,46 @@ function linkPassages(parent: HTMLElement, signal: AbortSignal, show: SheetArgs[
     const block = target.closest<HTMLElement>("[data-block]")
     if (block && parent.contains(block)) return pairs.get(Number(block.dataset.block))
   }
+  const [link] = strokeIcon("", 0).children
+  const layer = link.parentElement!
+  layer.removeAttribute("viewBox")
+  layer.setAttribute("class", "pair-link")
+  // The line leaves the original, bends in the gutter and lands on the translation.
+  // When another column is in the way it stops at the paper's edge instead of striking through that text.
+  function join({ origin, box }: Passage) {
+    const [left, right] = [origin.parentElement!, box.parentElement!]
+    // The translated box reserves spare height. Frame the words that are actually there.
+    const words = document.createRange()
+    words.selectNodeContents(box)
+    const [frame, shell] = [parent, box].map((node) => node.getBoundingClientRect())
+    const [a, b, from, to] = [origin, words, left, right].map((node) => node.getBoundingClientRect())
+    box.style.setProperty("--words-top", b.top - shell.top + "px")
+    box.style.setProperty("--words-left", b.left - shell.left + "px")
+    box.style.setProperty("--words-width", b.width + "px")
+    box.style.setProperty("--words-height", Math.min(b.height, shell.height) + "px")
+    if (!from.width || !to.width || to.left < from.right) return
+    const y2 = b.top + b.height / 2 - frame.top
+    const middle = a.top + a.height / 2 - frame.top
+    const y1 = Math.abs(middle - y2) < 6 ? y2 : middle
+    const others = Array.from(left.querySelectorAll(".origin-block"), (node) => node.getBoundingClientRect())
+    const blocked = (y: number, x1: number, x2: number) =>
+      others.some((r) => r.top < y && r.bottom > y && r.left >= x1 - 1 && r.right <= x2 + 1)
+    const shift = to.left - from.left
+    const x1 = (blocked(y1 + frame.top, a.right, from.right) ? from.right : a.right + 4) - frame.left
+    const x2 = (blocked(y2 + frame.top, from.left, b.left - shift) ? to.left : b.left - 4) - frame.left
+    const [g1, g2] = [from.right - frame.left + 8, to.left - frame.left - 8]
+    const dot = (x: number, y: number) => `M${x - 1.5} ${y}a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0`
+    link.setAttribute("d", dot(x1, y1) + `M${x1} ${y1}H${g1}L${g2} ${y2}H${x2}` + dot(x2, y2))
+    parent.append(layer)
+  }
   const highlight = (event: Event) => {
     const pair = find(event.target)
     if (!pair) return
     const on = event.type === "pointerover" || event.type === "focusin"
     pair.origin.classList.toggle("marked", on)
     pair.box.classList.toggle("marked", on)
+    if (on) join(pair)
+    else layer.remove()
   }
   const open = (event: Event) => {
     if (event instanceof KeyboardEvent && event.key !== "Enter" && event.key !== " ") return

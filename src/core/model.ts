@@ -93,7 +93,7 @@ export const defaults: Settings = {
     from: "auto",
     to: "zh-CN",
     locale: "zh",
-    theme: "dark",
+    theme: "system",
     display: "dual",
     input: true,
     floating: true,

@@ -1,4 +1,4 @@
-# Rove Translate
+# Interleaf
 
 Chrome 的双语阅读扩展。点击网页右侧的悬浮按钮即可翻译或恢复原文。网页、划词、输入框、双页 PDF 和视频字幕共用你选定的免费接口或自定义 API。没有会员、广告、遥测或自动切换服务。
 
@@ -6,7 +6,7 @@ Chrome 的双语阅读扩展。点击网页右侧的悬浮按钮即可翻译或�
 
 ## 先试用
 
-在这台 Mac 上双击 [Start-Preview.command](Start-Preview.command)。它会打开独立的 Chrome for Testing，加载 `dist/`，并提供同一趟火车的短文、明信片、两页 PDF 和一段 26 秒的原创视频。点网页右侧的双行括号，选「免费接口」里的 Google 或 MyMemory，点「保存」。再次点击悬浮按钮就能看到双语正文。
+在这台 Mac 上双击 [Start-Preview.command](Start-Preview.command)。它会打开独立的 Chrome for Testing，加载 `dist/`，并提供同一趟火车的短文、明信片、两页 PDF 和一段 26 秒的原创视频。点网页右侧的悬浮按钮，选「免费接口」里的 Google 或 MyMemory，点「保存」。再次点击悬浮按钮就能看到双语正文。
 
 试用浏览器使用临时配置。退出后，本次填写的设置会被清除。日常 Chrome 的账号和已有扩展都不受影响。
 
@@ -14,14 +14,14 @@ Chrome 的双语阅读扩展。点击网页右侧的悬浮按钮即可翻译或�
 
 1. 打开 `chrome://extensions`，启用开发者模式。
 2. 点「加载已解压的扩展程序」，选 [dist](dist)。如果使用 [ZIP 包](artifacts/rove-translate-0.2.0.zip)，先解压，选择直接包含 `manifest.json` 的目录。
-3. 固定 Rove Translate，打开普通网页，点工具栏上的双行括号图标。保存接口配置。安装前已打开的网页可以刷新一次。
+3. 固定 Interleaf，打开普通网页，点工具栏上的 Interleaf 图标。保存接口配置。安装前已打开的网页可以刷新一次。
 4. 如果其他翻译扩展也启用了输入框连按空格，只在一个扩展中保留这个触发方式，避免同一次输入触发两个请求。
 
 这份扩展是独立安装项。更新本地构建后，在扩展管理页点「重新加载」并刷新使用中的标签页。安装方式见 [Chrome 加载未打包扩展说明](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked)。
 
 ## 右侧悬浮按钮
 
-- 点一次翻译，翻译过程中再点可取消并恢复原文。移入按钮后，左侧可开关双语字幕、打开扩展面板或选择「在本站隐藏」。长按可在触屏上展开。
+- 点一次翻译，翻译过程中再点可取消并恢复原文。移入按钮后，左侧可开关双语字幕、打开扩展面板或在本站隐藏按钮。长按可在触屏上展开。
 - 上下拖动调整高度，松开后记住相对位置。键盘也能用 `Tab` 聚焦、`↑` `↓` 移动、`Enter` 切换和 `Esc` 收起。全屏视频与打印时不显示。
 - 需要恢复时，点浏览器工具栏的扩展图标，再点「在本站显示悬浮按钮」。设置里的「输入与外观」可以统一开关悬浮按钮或恢复所有手动隐藏的网站。
 
@@ -91,7 +91,7 @@ npm run package
 
 - `npm run check` 运行 TypeScript 检查，`npm test` 运行单元测试，`npm run e2e` 构建并在隔离浏览器里走用户入口。默认测试使用回环地址上的测试服务。
 - `npm run bench` 测试一万个段落的页面，`npm run soak -- 4 38 demo` 测试多轮翻译、滚动、暂停与恢复。
-- `npm run design` 根据资源和证据截图生成离线预览、图标和配色包。`npm run design:check` 验证 43 个界面、六个场景、主题和下载。`npm run design:shots` 从本地样例采集新的截图，输出在 `.local/review-shots`，不会直接替换证据或上传。
+- `npm run design` 根据资源和证据截图生成离线预览、图标和配色包。`npm run design:check` 验证 43 个界面、六个场景、主题和下载。`npm run design:shots` 从本地样例采集新的截图，输出在 `.local/review-shots`，不会直接替换证据或上传。核对后把它们复制到 `docs/evidence/0.2.0/`，再运行 `npm run design`。
 - `npm run study:float -- 250 trial` 检查悬浮按钮连续翻译与恢复、帧耗时、内存及嵌套页面。`npm run upgrade:check -- path/to/rove-translate-0.1.0.zip` 用临时配置核对升级前后的设置。
 - `npm run live:free -- --full` 用独立浏览器和自制样例实测三个直连接口，会消耗相应免费额度。单独启动两个本机助手后，加 `--speech --index` 可验证转写和 Index。普通自动化回归不依赖公网服务。
 - `npm run reuse`、`npm run playback`、`npm run study:pdf`、`npm run study:input` 分别覆盖反复开关、连续字幕播放、长文档、空闲恢复与中英混写。后两项可用参数控制页数或轮数。`npm run study:audio` 播放无字幕样片，验证真实采集与本地测试接口之间的音频格式、顺序和停止行为。播放、音频和文档测试需要先准备试读素材。

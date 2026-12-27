@@ -1,6 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <title>Rove Translate — parallel lines</title>
-  <rect width="64" height="64" rx="14" fill="#141413"/>
-  <path d="M21 14H12V44M43 50H52V20" stroke="#cc785c" stroke-width="5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
-  <path d="M22 25H42M22 38H35" stroke="#faf9f5" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <title>Interleaf — two lines refracted through a slab</title>
+  <rect width="64" height="64" rx="14" fill="#fcfdfe"/>
+  <path d="M32 0H44.8L32 64H19.2z" fill="#2b7fe0" opacity=".18"/>
+  <path d="M12 14H29.2L28 20H12zM12 34H25.2L24 40H12z" fill="#0d1b27"/>
+  <path d="M29.2 14L40 24L38.8 30L28 20zM25.2 34L36 44L34.8 50L24 40z" fill="#1f74d8" opacity=".5"/>
+  <path d="M40 24H52V30H38.8zM36 44H52V50H34.8z" fill="#1f74d8"/>
+  <rect x=".5" y=".5" width="63" height="63" rx="13.5" fill="none" stroke="#0d1b27" stroke-opacity=".2"/>
 </svg>

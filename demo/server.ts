@@ -7,7 +7,6 @@ const files: Record<string, [string, string]> = {
   "/demo.js": ["demo/demo.js", "text/javascript; charset=utf-8"],
   "/ui.css": ["dist/ui.css", "text/css; charset=utf-8"],
   "/logo.png": ["dist/icons/64.png", "image/png"],
-  "/mono.woff2": ["dist/mono.woff2", "font/woff2"],
   "/poster.png": [".local/demo/poster.png", "image/png"],
   "/journey.webm": [".local/demo/journey.webm", "video/webm"],
   "/captions.vtt": [".local/demo/captions.vtt", "text/vtt; charset=utf-8"],

@@ -45,6 +45,9 @@ async function capture(light: boolean) {
   const site = await openSamples()
   const h = await rig()
   const t = h.page
+  const colorScheme = light ? "light" : "dark"
+  await t.emulateMedia({ colorScheme })
+  h.ctx.on("page", (p) => void p.emulateMedia({ colorScheme }).catch(() => {}))
   const snap = async (p: Page, key: string) => {
     const name = key + (light ? "-light" : "")
     await p.evaluate(async () => {
@@ -69,7 +72,7 @@ async function capture(light: boolean) {
       const session = await h.ctx.newCDPSession(p)
       const { data } = await session.send("Page.captureScreenshot", {
         format: "webp",
-        quality: 95,
+        quality: 80,
         captureBeyondViewport: false,
       })
       await session.detach()
@@ -103,11 +106,9 @@ async function capture(light: boolean) {
     await t.locator("[data-rove-translate=float]").waitFor({ state: "attached" })
     const f = await floatControls(t)
     let p = await h.open()
-    if (light) {
-      await p.locator("summary").last().click()
-      await p.getByLabel("外观", { exact: true }).selectOption("light")
-      await get(p, "返回接口设置").click()
-    }
+    await p.locator("summary").last().click()
+    await p.getByLabel("外观", { exact: true }).selectOption(light ? "light" : "dark")
+    await get(p, "返回接口设置").click()
     await snap(p, "setup")
     for (const protocol of ["list", "deeplx"]) {
       await p.getByLabel("接口协议").selectOption(protocol)
@@ -157,44 +158,40 @@ async function capture(light: boolean) {
     p = await h.open()
     await expect(p.locator(".status")).toContainText("6 段")
     await snap(p, "page-active")
-    if (!light) {
-      await get(p, "仅译文").click()
-      await expect(t.locator("article h1")).toHaveText("清晨的列车")
-      await snap(t, "translated")
-      await get(p, "双语").click()
-      await t.setViewportSize(narrow)
-      await t.waitForTimeout(250)
-      await snap(t, "read-narrow")
-      await t.setViewportSize(desktop)
-    }
+    await get(p, "仅译文").click()
+    await expect(t.locator("article h1")).toHaveText("清晨的列车")
+    await snap(t, "translated")
+    await get(p, "双语").click()
+    await t.setViewportSize(narrow)
+    await t.waitForTimeout(250)
+    await snap(t, "read-narrow")
+    await t.setViewportSize(desktop)
     await p.locator(".translate-action").click()
     await expect(t.locator("[data-rove-translate=line]")).toHaveCount(0)
-    if (!light) {
-      await t.locator("article h1").evaluate((el) => {
-        const r = document.createRange()
-        r.selectNodeContents(el)
-        getSelection()!.removeAllRanges()
-        getSelection()!.addRange(r)
+    await t.locator("article h1").evaluate((el) => {
+      const r = document.createRange()
+      r.selectNodeContents(el)
+      getSelection()!.removeAllRanges()
+      getSelection()!.addRange(r)
+    })
+    await p.evaluate(async () => {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
+      await chrome.runtime.sendMessage({
+        kind: "action",
+        tabId: tab.id,
+        action: { op: "selection", value: "The morning train" },
       })
-      await p.evaluate(async () => {
-        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
-        await chrome.runtime.sendMessage({
-          kind: "action",
-          tabId: tab.id,
-          action: { op: "selection", value: "The morning train" },
-        })
-      })
-      await expect.poll(f.visible).toContain("清晨的列车")
-      await t.waitForTimeout(280)
-      await snap(t, "selection")
-      await t.keyboard.press("Escape")
-      await t.evaluate(() => getSelection()?.removeAllRanges())
-    }
+    })
+    await expect.poll(f.visible).toContain("清晨的列车")
+    await t.waitForTimeout(280)
+    await snap(t, "selection")
+    await t.keyboard.press("Escape")
+    await t.evaluate(() => getSelection()?.removeAllRanges())
     if (!p.isClosed()) await p.close()
     await t.bringToFront()
     await f.click("在本站隐藏")
     await expect(t.locator("[data-rove-translate=float]")).toHaveCount(0)
-    if (!light) await snap(t, "sample-hidden")
+    await snap(t, "sample-hidden")
     p = await h.open()
     await expect(get(p, "在本站显示悬浮按钮")).toBeVisible()
     await snap(p, "restore")
@@ -207,25 +204,23 @@ async function capture(light: boolean) {
     await p.close()
     await t.bringToFront()
     await t.mouse.move(10, 110)
-    if (!light) {
-      await t.locator("[data-tab=input]").click()
-      const field = t.locator("#message")
-      await expect(field).toBeFocused()
-      await t.mouse.move(2, 90)
-      await snap(t, "input-start")
-      for (let k = 0; k < 3; k++) await field.press("Space")
-      await expect(field).toHaveValue(/riverside/)
-      await t.waitForTimeout(260)
-      await snap(t, "input")
-      await t.setViewportSize(narrow)
-      await snap(t, "input-narrow")
-      await t.setViewportSize(desktop)
-      await t.locator("[data-tab=pdf]").click()
-      await t.mouse.move(2, 90)
-      await t.locator(".pdf-offer").waitFor()
-      await expect(t.locator('[data-rove-translate="ui"]')).toHaveCount(0)
-      await snap(t, "document")
-    }
+    await t.locator("[data-tab=input]").click()
+    const field = t.locator("#message")
+    await expect(field).toBeFocused()
+    await t.mouse.move(2, 90)
+    await snap(t, "input-start")
+    for (let k = 0; k < 3; k++) await field.press("Space")
+    await expect(field).toHaveValue(/riverside/)
+    await t.waitForTimeout(260)
+    await snap(t, "input")
+    await t.setViewportSize(narrow)
+    await snap(t, "input-narrow")
+    await t.setViewportSize(desktop)
+    await t.locator("[data-tab=pdf]").click()
+    await t.mouse.move(2, 90)
+    await t.locator(".pdf-offer").waitFor()
+    await expect(t.locator('[data-rove-translate="ui"]')).toHaveCount(0)
+    await snap(t, "document")
     await t.locator("[data-tab=video]").click()
     const video = t.locator("video")
     await video.evaluate((v: HTMLVideoElement) => {
@@ -245,24 +240,22 @@ async function capture(light: boolean) {
     await toggle.click()
     await expect(p.locator(".tools")).toContainText("CC")
     await snap(p, "cc-active")
-    if (!light) {
+    await expect.poll(f.visible).toContain("日出时分")
+    for (const [name, size] of [
+      ["film", desktop],
+      ["video-narrow", narrow],
+    ] as const) {
+      await t.setViewportSize(size)
+      await video.evaluate(async (v: HTMLVideoElement) => {
+        v.currentTime = 0.45
+        await v.play()
+      })
+      await t.waitForTimeout(2820)
       await expect.poll(f.visible).toContain("日出时分")
-      for (const [name, size] of [
-        ["film", desktop],
-        ["video-narrow", narrow],
-      ] as const) {
-        await t.setViewportSize(size)
-        await video.evaluate(async (v: HTMLVideoElement) => {
-          v.currentTime = 0.45
-          await v.play()
-        })
-        await t.waitForTimeout(2820)
-        await expect.poll(f.visible).toContain("日出时分")
-        await snap(t, name)
-        await video.evaluate((v: HTMLVideoElement) => v.pause())
-      }
-      await t.setViewportSize(desktop)
+      await snap(t, name)
+      await video.evaluate((v: HTMLVideoElement) => v.pause())
     }
+    await t.setViewportSize(desktop)
     await toggle.click()
     await get(p, "设置").click()
     await p.locator("summary").first().click()
@@ -278,15 +271,13 @@ async function capture(light: boolean) {
     await get(p, "转写本页音频").click()
     await expect(get(p, "停止转写")).toBeVisible()
     await snap(p, "audio-popup")
-    if (!light) {
-      await video.evaluate(async (v: HTMLVideoElement) => {
-        v.currentTime = 0
-        await v.play()
-      })
-      await expect.poll(f.visible, { timeout: 14000 }).toContain("日出时分")
-      await snap(t, "speech")
-      await video.evaluate((v: HTMLVideoElement) => v.pause())
-    }
+    await video.evaluate(async (v: HTMLVideoElement) => {
+      v.currentTime = 0
+      await v.play()
+    })
+    await expect.poll(f.visible, { timeout: 14000 }).toContain("日出时分")
+    await snap(t, "speech")
+    await video.evaluate((v: HTMLVideoElement) => v.pause())
     await get(p, "停止转写").click()
     await expect.poll(() => h.worker.evaluate(() => chrome.offscreen.hasDocument())).toBe(false)
     await h.goto("/field-notes.pdf")
@@ -299,61 +290,57 @@ async function capture(light: boolean) {
     await opts.goto(h.base + "/settings.html")
     await opts.getByRole("radio", { name: "Google" }).waitFor()
     await snap(opts, "options")
-    if (!light) {
-      const reader = await h.ctx.newPage()
-      await reader.setViewportSize({ width: 1360, height: 950 })
-      await reader.goto(h.base + "/pdf.html")
-      await reader.locator(".empty").waitFor()
-      await snap(reader, "empty")
-      await reader.locator("#file").setInputFiles(".local/demo/field-notes.pdf")
-      const first = reader.locator('[data-n="1"]')
-      await expect(first.locator(".right")).toContainText("清晨的列车")
-      await expect(first).toHaveAttribute("data-translated", /[1-9]/)
-      await snap(reader, "pdf")
-      await first.locator(".text-block").filter({ hasText: "苍鹭" }).first().click()
-      await expect(reader.locator("dialog[open]")).toContainText("苍鹭")
-      await snap(reader, "paragraph")
-      await reader.keyboard.press("Escape")
-      await reader.mouse.move(0, 0)
-      await reader.setViewportSize(narrow)
-      await get(reader, "译文").click()
-      await snap(reader, "reader-narrow")
-      await reader.setViewportSize({ width: 1360, height: 950 })
-      const buffer = await scannedPDF(reader)
-      const limited = await h.ctx.newPage()
-      await limited.setViewportSize({ width: 1360, height: 950 })
-      await limited.goto(h.base + "/pdf.html")
-      await limited.locator(".empty").waitFor()
-      await limited
-        .locator("#file")
-        .setInputFiles({ name: "Scanned.pdf", mimeType: "application/pdf", buffer })
-      await expect(limited.locator(".scan-prompt")).toContainText("自定义 API")
-      await snap(limited, "scan-limited")
-      await limited.close()
-      await opts.bringToFront()
-      await chooseManual(opts, h.host.origin)
-      await reader.bringToFront()
-      await expect(first.locator(".provider-change")).toContainText("翻译接口已更换")
-      await snap(reader, "pdf-confirm")
-      await reader.route(h.host.origin + "/v1/chat/completions", async (route) => {
-        const blocks = [
-          "The morning train",
-          "We left the station just before sunrise.",
-          "The fields were still covered in mist.",
-          "We watched the hills turn gold.",
-        ].map((text) => [text, words[text]])
-        await route.fulfill({ json: { choices: [{ message: { content: JSON.stringify(blocks) } }] } })
-      })
-      await reader
-        .locator("#file")
-        .setInputFiles({ name: "Scanned.pdf", mimeType: "application/pdf", buffer })
-      await expect(reader.locator(".scan-prompt")).toContainText("没有可提取")
-      await snap(reader, "scan-prompt")
-      await get(reader, "识别并翻译本页").click()
-      await expect(reader.locator(".scan-reading")).toContainText("清晨的列车")
-      await reader.mouse.move(0, 0)
-      await snap(reader, "scan")
-    }
+    const reader = await h.ctx.newPage()
+    await reader.setViewportSize({ width: 1360, height: 950 })
+    await reader.goto(h.base + "/pdf.html")
+    await reader.locator(".empty").waitFor()
+    await snap(reader, "empty")
+    await reader.locator("#file").setInputFiles(".local/demo/field-notes.pdf")
+    const first = reader.locator('[data-n="1"]')
+    await expect(first.locator(".right")).toContainText("清晨的列车")
+    await expect(first).toHaveAttribute("data-translated", /[1-9]/)
+    await first.locator(".text-block").filter({ hasText: "苍鹭" }).first().hover()
+    await expect(first.locator(".pair-link")).toBeAttached()
+    await snap(reader, "pdf")
+    await first.locator(".text-block").filter({ hasText: "苍鹭" }).first().click()
+    await expect(reader.locator("dialog[open]")).toContainText("苍鹭")
+    await snap(reader, "paragraph")
+    await reader.keyboard.press("Escape")
+    await reader.mouse.move(0, 0)
+    await reader.setViewportSize(narrow)
+    await get(reader, "译文").click()
+    await snap(reader, "reader-narrow")
+    await reader.setViewportSize({ width: 1360, height: 950 })
+    const buffer = await scannedPDF(reader)
+    const limited = await h.ctx.newPage()
+    await limited.setViewportSize({ width: 1360, height: 950 })
+    await limited.goto(h.base + "/pdf.html")
+    await limited.locator(".empty").waitFor()
+    await limited.locator("#file").setInputFiles({ name: "Scanned.pdf", mimeType: "application/pdf", buffer })
+    await expect(limited.locator(".scan-prompt")).toContainText("自定义 API")
+    await snap(limited, "scan-limited")
+    await limited.close()
+    await opts.bringToFront()
+    await chooseManual(opts, h.host.origin)
+    await reader.bringToFront()
+    await expect(first.locator(".provider-change")).toContainText("翻译接口已更换")
+    await snap(reader, "pdf-confirm")
+    await reader.route(h.host.origin + "/v1/chat/completions", async (route) => {
+      const blocks = [
+        "The morning train",
+        "We left the station just before sunrise.",
+        "The fields were still covered in mist.",
+        "We watched the hills turn gold.",
+      ].map((text) => [text, words[text]])
+      await route.fulfill({ json: { choices: [{ message: { content: JSON.stringify(blocks) } }] } })
+    })
+    await reader.locator("#file").setInputFiles({ name: "Scanned.pdf", mimeType: "application/pdf", buffer })
+    await expect(reader.locator(".scan-prompt")).toContainText("没有可提取")
+    await snap(reader, "scan-prompt")
+    await get(reader, "识别并翻译本页").click()
+    await expect(reader.locator(".scan-reading")).toContainText("清晨的列车")
+    await reader.mouse.move(0, 0)
+    await snap(reader, "scan")
   } finally {
     site.close()
     await h.close()

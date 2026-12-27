@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="dark">
+<html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>试读 · Rove Translate</title>
+    <title>试读 · Interleaf</title>
     <link rel="icon" href="/logo.png" />
     <link rel="stylesheet" href="/ui.css" />
     <link rel="stylesheet" href="/demo.css" />
@@ -11,8 +11,13 @@
   <body>
     <header translate="no">
       <div class="brand">
-        <span class="mark"><span class="bracket">[ </span>rove<span class="bracket"> ]</span></span
-        ><span class="product">translate</span>
+        <svg class="lens" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+          <path fill="var(--ray)" opacity=".16" d="M11.8 1h4.9l-4.4 22H7.4z" />
+          <path fill="currentColor" d="M2 3h9.4l-.6 3H2zM2 13h7.4l-.6 3H2z" />
+          <path fill="var(--ray)" opacity=".5" d="M11.4 3l3.9 5-.6 3-3.9-5zM9.4 13l3.9 5-.6 3-3.9-5z" />
+          <path fill="var(--ray)" d="M15.3 8H22v3h-7.3zM13.3 18H22v3h-9.3z" />
+        </svg>
+        <span class="product">Interleaf</span>
       </div>
       <nav aria-label="试用场景" class="segment">
         <button data-tab="read" aria-pressed="true">网页</button>
@@ -30,7 +35,7 @@
           stroke="currentColor"
           stroke-linecap="round"
           stroke-linejoin="round"
-          stroke-width="1.33"
+          stroke-width="1.5"
           aria-hidden="true"
         >
           <path d="M4 12 12 4M4 4H12V12" />
@@ -90,13 +95,13 @@
           <h1>Notes from the railway</h1>
           <img src="/poster.png" alt="" class="wide" />
           <div class="file-bar">
-            <span class="mono">field-notes.pdf</span><button id="pdf" class="primary">打开样例 PDF</button>
+            <span>field-notes.pdf</span><button id="pdf" class="primary">打开样例 PDF</button>
           </div>
         </div>
       </section>
       <section data-page="video" class="cinema" translate="no" hidden>
         <div class="film-head">
-          <span class="mono">FIELD NOTES&nbsp; / &nbsp;04</span>
+          <span>FIELD NOTES&nbsp; / &nbsp;04</span>
           <div class="segment" role="group" aria-label="原片字幕">
             <button id="cc" aria-pressed="true">有字幕</button
             ><button id="speech" aria-pressed="false">无字幕</button>
@@ -105,7 +110,7 @@
         <video preload="metadata" controls playsinline poster="/poster.png" src="/journey.webm">
           <track default kind="subtitles" src="/captions.vtt" srclang="en" label="English" />
         </video>
-        <div class="film-foot"><span>The morning train</span><span class="mono">00:26</span></div>
+        <div class="film-foot"><span>The morning train</span><span>00:26</span></div>
       </section>
     </main>
     <script src="/demo.js" type="module"></script>

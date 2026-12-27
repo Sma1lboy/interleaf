@@ -1,25 +1,32 @@
 import { label, languages, type Locale, type Preferences, themeName } from "../core/model"
 
-const captions = "M5 4h14q3 0 3 3v10q0 3-3 3H5q-3 0-3-3V7q0-3 3-3Zm1 8h3m3 0h6M6 16h7m3 0h2"
-const exit = "M6 18 18 6M6 6l12 12"
+const svgNS = "http://www.w3.org/2000/svg"
+const captions = "M6 4h12q3 0 3 3v10q0 3-3 3H6q-3 0-3-3V7q0-3 3-3Zm1 8h6m3 0h1M7 15.5h2m3 0h5"
 const settings =
-  "M3 7h4m5 0h9M3 17h9m5 0h4M7 7a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0Zm5 10a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0Z"
-export const compactPaths = { captions, exit, settings } as const
+  "M3 7h9m5 0h4M3 17h4m5 0h9M12 7a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0Zm-5 10a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0Z"
+const eyeOff =
+  "M4 4l16 16M9.5 5.9A9.5 9.5 0 0 1 12 5.6c6 0 9.5 6.4 9.5 6.4a16 16 0 0 1-2.7 3.3M6.6 7.5A16 16 0 0 0 2.5 12S6 18.4 12 18.4a9.5 9.5 0 0 0 3-.5M10.1 10.2a2.7 2.7 0 0 0 3.7 3.8"
+export const compactPaths = { captions, settings, eyeOff } as const
+export const tones = {
+  pass: "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Zm-3.7 8.8 2.6 2.6 4.9-5.4",
+  warning: "M12 4 21 19.5H3ZM12 10v4m0 2.7v.1",
+  error: "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Zm0 4.3v5m0 3.2v.1",
+}
+export type Tone = keyof typeof tones | "busy" | ""
 
 export const paths = {
-  parallel: "M8 4H3v13m13 3h5V7M8 9h8m-8 6h5",
+  parallel: "M3 5h7l4 5h7M3 14h7l4 5h7",
   translate: "M3 5h12M9 2v3M5 8c1.8 4.4 5.4 7.4 8.5 8.2M13 5c-.8 5-4 9-10 12m9 4 4.5-11L21 21m-7-4h5",
   settings,
-  swap: "M3 8h17l-4-4m5 12H4l4 4",
-  right: "M9 5l7 7-7 7",
-  down: "M5 9l7 7 7-7",
-  back: "M20 12H4m7-7-7 7 7 7",
-  exit,
+  swap: "M4.8 8.6h14M15.2 5l3.6 3.6-3.6 3.6M19.2 15.4h-14M8.8 11.8l-3.6 3.6L8.8 19",
+  right: "M9.5 6.5 15 12l-5.5 5.5",
+  down: "M6.5 9.5 12 15l5.5-5.5",
+  back: "M14.5 5.5 8 12l6.5 6.5",
+  exit: "M6 18 18 6M6 6l12 12",
   page: "M6 3h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm8 0v5h5M8 12h8m-8 4h5",
-  input:
-    "M4 5h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2ZM6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8",
+  input: "M5.5 6h13q3 0 3 3v6q0 3-3 3h-13q-3 0-3-3V9q0-3 3-3ZM7 9.8v4.4m3.8 0h4.7",
   captions,
-  pdf: "M12 6C9 4 5 4 2.5 4.5v14C5 18 9 18 12 20c3-2 7-2 9.5-1.5v-14C19 4 15 4 12 6v14M6 9l3 .5M6 13l3 .5m6-4 3-.5m-3 4.5 3-.5",
+  pdf: "M12 6C9.6 4.6 6.6 4.2 3 4.2v14.4c3.6 0 6.6.4 9 1.8 2.4-1.4 5.4-1.8 9-1.8V4.2c-3.6 0-6.6.4-9 1.8Zm0 0v14.4",
   external: "M6 18 18 6M7 6h11v11",
   original: "M4 5v6h6M4 11a8 8 0 1 1 2 7",
   check: "M4 12l5 5L20 6",
@@ -32,15 +39,14 @@ export const paths = {
   folder: "M3 6q0-2 2-2h5l3 3h6q2 0 2 2v9q0 2-2 2H5q-2 0-2-2ZM3 10h18",
   mode: "M3 5h18M3 9h11M3 15h18M3 19h11",
   eye: "M2 12S6 5 12 5s10 7 10 7-4 7-10 7S2 12 2 12Zm7 0a3 3 0 1 0 6 0 3 3 0 0 0-6 0Z",
-  eyeOff:
-    "M3 3l18 18M6 6.5A19 19 0 0 0 2 12s4 7 10 7a9 9 0 0 0 5-1.5M9 5.5A10 10 0 0 1 12 5c6 0 10 7 10 7a18 18 0 0 1-2.5 3.5M10 10a3 3 0 0 0 4 4",
+  eyeOff,
 }
 export type Icon = keyof typeof paths
 export function icon(name: Icon, size = 16) {
   return strokeIcon(paths[name], size)
 }
 export function strokeIcon(data: string, size = 16) {
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg")
+  const svg = document.createElementNS(svgNS, "svg")
   svg.setAttribute("viewBox", "0 0 24 24")
   svg.setAttribute("width", String(size))
   svg.setAttribute("height", String(size))
@@ -49,11 +55,50 @@ export function strokeIcon(data: string, size = 16) {
   svg.setAttribute("stroke-linejoin", "round")
   svg.setAttribute("stroke-linecap", "round")
   svg.setAttribute("aria-hidden", "true")
-  const path = document.createElementNS(svg.namespaceURI, "path")
-  path.setAttribute("stroke-width", "1.33")
+  const path = document.createElementNS(svgNS, "path")
+  path.setAttribute("stroke-width", "1.5")
   path.setAttribute("vector-effect", "non-scaling-stroke")
   path.setAttribute("d", data)
   svg.append(path)
+  return svg
+}
+// Two lines shift by half a pitch as they cross a slanted slab: the original goes in, the translation comes out.
+// The small drawing drops the slab so that every edge lands on a whole pixel at 16 px.
+export const lensParts = {
+  16: [
+    ["source", "M1 2h6.6l-.4 2H1zM1 8h5.4L6 10H1z"],
+    ["target", "M9 5h6v2H8.6zM7.8 11H15v2H7.4z"],
+  ],
+  24: [
+    ["slab", "M11.8 1h4.9l-4.4 22H7.4z"],
+    ["source", "M2 3h9.4l-.6 3H2zM2 13h7.4l-.6 3H2z"],
+    ["bend", "M11.4 3l3.9 5-.6 3-3.9-5zM9.4 13l3.9 5-.6 3-3.9-5z"],
+    ["target", "M15.3 8H22v3h-7.3zM13.3 18H22v3h-9.3z"],
+  ],
+} as const
+export const lensTint = {
+  source: "currentColor",
+  target: "var(--ray)",
+  bend: "var(--ray)",
+  slab: "var(--ray)",
+}
+export const lensDepth = { source: "1", target: "1", bend: ".5", slab: ".16" }
+export function mark(size = 24) {
+  const grid = size < 20 ? 16 : 24
+  const svg = document.createElementNS(svgNS, "svg")
+  svg.setAttribute("viewBox", `0 0 ${grid} ${grid}`)
+  svg.setAttribute("width", String(size))
+  svg.setAttribute("height", String(size))
+  svg.setAttribute("aria-hidden", "true")
+  svg.setAttribute("class", "lens")
+  for (const [part, d] of lensParts[grid]) {
+    const path = document.createElementNS(svgNS, "path")
+    path.setAttribute("class", part)
+    path.setAttribute("d", d)
+    path.setAttribute("fill", lensTint[part])
+    path.setAttribute("opacity", lensDepth[part])
+    svg.append(path)
+  }
   return svg
 }
 export function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = "", ...children: (Node | string)[]) {
@@ -78,11 +123,16 @@ export function iconBtn(name: Icon, label: string, onClick: () => void) {
   return b
 }
 export function wordmark() {
-  return div(
-    "brand",
-    el("span", "mark", span("bracket", "[ "), "rove", span("bracket", " ]")),
-    span("product", "translate"),
-  )
+  return div("brand", mark(24), span("product", "Interleaf"))
+}
+export function notice(box: HTMLElement, text: string, tone: Tone = "") {
+  const cls = "notice " + tone
+  // Status is polled. Leave an unchanged live region alone so screen readers do not repeat it.
+  if (box.className === cls && box.textContent === text) return
+  box.className = cls
+  if (!text) box.replaceChildren()
+  else if (!tone) box.textContent = text
+  else box.replaceChildren(tone === "busy" ? span("spinner") : strokeIcon(tones[tone], 18), span("", text))
 }
 export function applyTheme(prefs: Preferences) {
   document.documentElement.lang = prefs.locale === "zh" ? "zh-CN" : "en"
@@ -103,7 +153,7 @@ export function pick(value: string, options: Choice[], label: string, onChange?:
   for (const [id, name] of options) select.add(new Option(name, id))
   select.value = value
   if (onChange) select.onchange = () => onChange(select.value)
-  const box = div("select", select, icon("down", 12))
+  const box = div("select", select, icon("down"))
   return { box, select }
 }
 export function langOptions(locale: Locale, auto: boolean): Choice[] {

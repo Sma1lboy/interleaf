@@ -2,24 +2,13 @@ import { send } from "../core/bridge"
 import type { FloatConfig, FloatActivity, FloatIntent } from "../core/float"
 import { localize, themeName, type PublicSettings } from "../core/model"
 import { explainSurfaceError } from "../core/errors"
-import { div, span, el, strokeIcon, compactPaths } from "../ui/controls"
+import { compactPaths, div, el, mark, span, strokeIcon } from "../ui/controls"
 import tokens from "../ui/tokens.css"
+import glass from "../ui/glass.css"
 import styles from "./float.css"
 import { observeReading } from "./reading-state"
 
 const request = <T = void>(intent: FloatIntent) => send<T>({ kind: "float", intent })
-
-function mark() {
-  const picture = strokeIcon("M8 4H3v13m13 3h5V7", 22)
-  const bracket = picture.firstElementChild!
-  bracket.setAttribute("class", "brackets")
-  bracket.setAttribute("stroke-width", "1.8")
-  const lines = bracket.cloneNode() as SVGPathElement
-  lines.setAttribute("class", "bars")
-  lines.setAttribute("d", "M8 9h8m-8 6h5")
-  picture.append(lines)
-  return div("mark", picture)
-}
 
 // The idle script is top-frame only. It never imports the reader or touches the page's text.
 function install() {
@@ -123,14 +112,13 @@ function install() {
     host.translate = false
     const root = host.attachShadow({ mode: "closed" })
     const sheet = new CSSStyleSheet()
-    sheet.replaceSync(tokens + styles)
+    sheet.replaceSync(tokens + glass + styles)
     root.adoptedStyleSheets = [sheet]
-    const trigger = el("button", "trigger")
-    trigger.type = "button"
     const word = span("word")
-    trigger.append(word, mark())
-    const control = (glyph: "captions" | "settings" | "exit", f: () => void) => {
-      const b = el("button", "icon-btn", strokeIcon(compactPaths[glyph]))
+    const trigger = el("button", "trigger glass", mark(24), word)
+    trigger.type = "button"
+    const control = (glyph: keyof typeof compactPaths, f: () => void) => {
+      const b = el("button", "", strokeIcon(compactPaths[glyph], 20), span("word"))
       b.type = "button"
       b.onclick = (e) => {
         if (e.isTrusted) f()
@@ -139,21 +127,19 @@ function install() {
     }
     const cc = control("captions", () => void act("captions"))
     const panel = control("settings", () => void act("panel"))
-    const hide = control("exit", () => void act("hide"))
-    const tray = div("tray", cc, panel, hide)
-    const tip = div("tip")
+    const hide = control("eyeOff", () => void act("hide"))
+    const tray = div("tray glass", cc, panel, hide)
+    const tip = div("tip glass")
     tip.role = "status"
     const rail = div("rail", trigger, tray, tip)
     rail.role = "group"
-    rail.ariaLabel = "Rove Translate"
+    rail.ariaLabel = "Interleaf"
     root.append(rail)
     document.documentElement.append(host)
 
     let dragging: { id: number; start: number; pos: number; moved: boolean } | undefined
     let stopClick = false,
       busy = false
-    let notice = "",
-      hover = ""
     let tipTimer: ReturnType<typeof setTimeout> | undefined
     let closeTimer: ReturnType<typeof setTimeout> | undefined
     let longPress: ReturnType<typeof setTimeout> | undefined
@@ -168,18 +154,12 @@ function install() {
     }
     function close() {
       clearTimeout(closeTimer)
-      hover = ""
-      tip.textContent = notice
       rail.removeAttribute("data-open")
     }
     function message(s: string) {
       clearTimeout(tipTimer)
-      notice = s
       tip.textContent = s
-      tipTimer = setTimeout(() => {
-        notice = ""
-        tip.textContent = hover
-      }, 3800)
+      tipTimer = setTimeout(() => (tip.textContent = ""), 3800)
     }
     function deferClose(delay = 170) {
       clearTimeout(closeTimer)
@@ -187,24 +167,9 @@ function install() {
         if (!rail.matches(":focus-visible") && !root.activeElement?.matches(":focus-visible")) close()
       }, delay)
     }
-    for (const b of [trigger, cc, panel, hide]) {
-      const show = () => {
-        if (dragging?.moved) return
-        open()
-        hover = b === trigger ? "" : b.ariaLabel || ""
-        if (!notice) tip.textContent = hover
-      }
-      b.onpointerenter = (e) => {
-        if (e.isTrusted && e.pointerType !== "touch") show()
-      }
-      b.onfocus = () => {
-        if (b.matches(":focus-visible")) show()
-      }
-      b.onpointerleave = () => {
-        hover = ""
-        if (!notice) tip.textContent = ""
-      }
-    }
+    rail.addEventListener("focusin", (e) => {
+      if (!dragging?.moved && (e.target as Element).matches(":focus-visible")) open()
+    })
     rail.onpointerenter = (e) => {
       if (e.isTrusted && e.pointerType !== "touch") open()
     }
@@ -297,7 +262,7 @@ function install() {
       if (busy) return
       busy = true
       clearTimeout(tipTimer)
-      notice = hover = tip.textContent = ""
+      tip.textContent = ""
       rail.ariaBusy = "true"
       try {
         const result = await request<(FloatActivity & { waiting?: boolean }) | undefined>({ op })
@@ -347,7 +312,8 @@ function install() {
           : a.page
             ? tr("恢复原文", "Show original")
             : tr("翻译网页", "Translate page")
-        if (word.textContent !== label) word.textContent = label
+        const short = a.page && c.ready ? tr("原文", "Original") : tr("翻译", "Translate")
+        if (word.textContent !== short) word.textContent = short
         trigger.ariaLabel = label
         trigger.ariaDescription = tr(
           "上下拖动或按方向键调整位置，长按展开。",
@@ -362,6 +328,9 @@ function install() {
             : tr("双语字幕", "Bilingual captions")
         panel.ariaLabel = tr("打开扩展面板", "Open extension panel")
         hide.ariaLabel = tr("在本站隐藏", "Hide on this site")
+        cc.lastChild!.textContent = tr("字幕", "Captions")
+        panel.lastChild!.textContent = tr("面板", "Panel")
+        hide.lastChild!.textContent = tr("隐藏", "Hide")
       },
       destroy() {
         clearTimeout(tipTimer)

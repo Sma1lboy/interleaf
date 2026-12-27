@@ -1,57 +1,57 @@
 {
   "setup": {
-    "width": 320,
-    "height": 498,
+    "width": 352,
+    "height": 527,
     "file": "setup.png"
   },
   "list": {
-    "width": 320,
-    "height": 433,
+    "width": 352,
+    "height": 527,
     "file": "list.png"
   },
   "deeplx": {
-    "width": 320,
-    "height": 433,
+    "width": 352,
+    "height": 527,
     "file": "deeplx.png"
   },
   "free-google": {
-    "width": 320,
-    "height": 470,
+    "width": 352,
+    "height": 544,
     "file": "free-google.png"
   },
   "free-mymemory": {
-    "width": 320,
-    "height": 470,
+    "width": 352,
+    "height": 544,
     "file": "free-mymemory.png"
   },
   "free-apertium": {
-    "width": 320,
-    "height": 510,
+    "width": 352,
+    "height": 592,
     "file": "free-apertium.png"
   },
   "free-index": {
-    "width": 320,
-    "height": 470,
+    "width": 352,
+    "height": 544,
     "file": "free-index.png"
   },
   "transcribe": {
-    "width": 320,
-    "height": 354,
+    "width": 352,
+    "height": 403,
     "file": "transcribe.png"
   },
   "preferences": {
-    "width": 320,
-    "height": 348,
+    "width": 352,
+    "height": 416,
     "file": "preferences.png"
   },
   "main": {
-    "width": 320,
-    "height": 352,
+    "width": 352,
+    "height": 425,
     "file": "main.png"
   },
   "text": {
-    "width": 320,
-    "height": 318,
+    "width": 352,
+    "height": 355,
     "file": "text.png"
   },
   "sample": {
@@ -75,8 +75,8 @@
     "file": "sample-translated.webp"
   },
   "page-active": {
-    "width": 320,
-    "height": 352,
+    "width": 352,
+    "height": 425,
     "file": "page-active.png"
   },
   "translated": {
@@ -100,13 +100,13 @@
     "file": "sample-hidden.webp"
   },
   "restore": {
-    "width": 320,
-    "height": 390,
+    "width": 352,
+    "height": 477,
     "file": "restore.png"
   },
   "hidden-sites": {
-    "width": 320,
-    "height": 386,
+    "width": 352,
+    "height": 468,
     "file": "hidden-sites.png"
   },
   "input-start": {
@@ -130,18 +130,18 @@
     "file": "document.webp"
   },
   "video-open": {
-    "width": 320,
-    "height": 445,
+    "width": 352,
+    "height": 522,
     "file": "video-open.png"
   },
   "import": {
-    "width": 320,
-    "height": 445,
+    "width": 352,
+    "height": 522,
     "file": "import.png"
   },
   "cc-active": {
-    "width": 320,
-    "height": 352,
+    "width": 352,
+    "height": 425,
     "file": "cc-active.png"
   },
   "film": {
@@ -155,8 +155,8 @@
     "file": "video-narrow.webp"
   },
   "audio-popup": {
-    "width": 320,
-    "height": 445,
+    "width": 352,
+    "height": 522,
     "file": "audio-popup.png"
   },
   "speech": {
@@ -165,8 +165,8 @@
     "file": "speech.webp"
   },
   "pdf-popup": {
-    "width": 320,
-    "height": 266,
+    "width": 352,
+    "height": 304,
     "file": "pdf-popup.png"
   },
   "options": {
@@ -215,58 +215,58 @@
     "file": "scan.webp"
   },
   "setup-light": {
-    "width": 320,
-    "height": 498,
+    "width": 352,
+    "height": 527,
     "file": "setup-light.png"
   },
   "list-light": {
-    "width": 320,
-    "height": 433,
+    "width": 352,
+    "height": 527,
     "file": "list-light.png"
   },
   "deeplx-light": {
-    "width": 320,
-    "height": 433,
+    "width": 352,
+    "height": 527,
     "file": "deeplx-light.png"
   },
   "free-google-light": {
-    "width": 320,
-    "height": 470,
+    "width": 352,
+    "height": 544,
     "file": "free-google-light.png"
   },
   "free-mymemory-light": {
-    "width": 320,
-    "height": 470,
+    "width": 352,
+    "height": 544,
     "file": "free-mymemory-light.png"
   },
   "free-apertium-light": {
-    "width": 320,
-    "height": 510,
+    "width": 352,
+    "height": 592,
     "file": "free-apertium-light.png"
   },
   "free-index-light": {
-    "width": 320,
-    "height": 470,
+    "width": 352,
+    "height": 544,
     "file": "free-index-light.png"
   },
   "transcribe-light": {
-    "width": 320,
-    "height": 354,
+    "width": 352,
+    "height": 403,
     "file": "transcribe-light.png"
   },
   "preferences-light": {
-    "width": 320,
-    "height": 348,
+    "width": 352,
+    "height": 416,
     "file": "preferences-light.png"
   },
   "main-light": {
-    "width": 320,
-    "height": 352,
+    "width": 352,
+    "height": 425,
     "file": "main-light.png"
   },
   "text-light": {
-    "width": 320,
-    "height": 318,
+    "width": 352,
+    "height": 355,
     "file": "text-light.png"
   },
   "sample-light": {
@@ -290,48 +290,143 @@
     "file": "sample-translated-light.webp"
   },
   "page-active-light": {
-    "width": 320,
-    "height": 352,
+    "width": 352,
+    "height": 425,
     "file": "page-active-light.png"
   },
+  "translated-light": {
+    "width": 1360,
+    "height": 875,
+    "file": "translated-light.webp"
+  },
+  "read-narrow-light": {
+    "width": 390,
+    "height": 844,
+    "file": "read-narrow-light.webp"
+  },
+  "selection-light": {
+    "width": 1360,
+    "height": 875,
+    "file": "selection-light.webp"
+  },
+  "sample-hidden-light": {
+    "width": 1360,
+    "height": 875,
+    "file": "sample-hidden-light.webp"
+  },
   "restore-light": {
-    "width": 320,
-    "height": 390,
+    "width": 352,
+    "height": 477,
     "file": "restore-light.png"
   },
   "hidden-sites-light": {
-    "width": 320,
-    "height": 386,
+    "width": 352,
+    "height": 468,
     "file": "hidden-sites-light.png"
   },
+  "input-start-light": {
+    "width": 1360,
+    "height": 875,
+    "file": "input-start-light.webp"
+  },
+  "input-light": {
+    "width": 1360,
+    "height": 875,
+    "file": "input-light.webp"
+  },
+  "input-narrow-light": {
+    "width": 390,
+    "height": 844,
+    "file": "input-narrow-light.webp"
+  },
+  "document-light": {
+    "width": 1360,
+    "height": 875,
+    "file": "document-light.webp"
+  },
   "video-open-light": {
-    "width": 320,
-    "height": 445,
+    "width": 352,
+    "height": 522,
     "file": "video-open-light.png"
   },
   "import-light": {
-    "width": 320,
-    "height": 445,
+    "width": 352,
+    "height": 522,
     "file": "import-light.png"
   },
   "cc-active-light": {
-    "width": 320,
-    "height": 352,
+    "width": 352,
+    "height": 425,
     "file": "cc-active-light.png"
   },
+  "film-light": {
+    "width": 1360,
+    "height": 875,
+    "file": "film-light.webp"
+  },
+  "video-narrow-light": {
+    "width": 390,
+    "height": 844,
+    "file": "video-narrow-light.webp"
+  },
   "audio-popup-light": {
-    "width": 320,
-    "height": 445,
+    "width": 352,
+    "height": 522,
     "file": "audio-popup-light.png"
   },
+  "speech-light": {
+    "width": 1360,
+    "height": 875,
+    "file": "speech-light.webp"
+  },
   "pdf-popup-light": {
-    "width": 320,
-    "height": 266,
+    "width": 352,
+    "height": 304,
     "file": "pdf-popup-light.png"
   },
   "options-light": {
     "width": 1040,
     "height": 685,
     "file": "options-light.webp"
+  },
+  "empty-light": {
+    "width": 1360,
+    "height": 950,
+    "file": "empty-light.webp"
+  },
+  "pdf-light": {
+    "width": 1360,
+    "height": 950,
+    "file": "pdf-light.webp"
+  },
+  "paragraph-light": {
+    "width": 1360,
+    "height": 950,
+    "file": "paragraph-light.webp"
+  },
+  "reader-narrow-light": {
+    "width": 390,
+    "height": 844,
+    "file": "reader-narrow-light.webp"
+  },
+  "scan-limited-light": {
+    "width": 1360,
+    "height": 950,
+    "file": "scan-limited-light.webp"
+  },
+  "pdf-confirm-light": {
+    "width": 1360,
+    "height": 950,
+    "file": "pdf-confirm-light.webp"
+  },
+  "scan-prompt-light": {
+    "width": 1360,
+    "height": 950,
+    "file": "scan-prompt-light.webp"
+  },
+  "scan-light": {
+    "width": 1360,
+    "height": 950,
+    "file": "scan-light.webp"
   }
 }

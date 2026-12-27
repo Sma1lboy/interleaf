@@ -132,6 +132,11 @@ export function scanPage(
     list.dir = "auto"
     list.lang = prefs.to
     const rows = backdrop ? scannedLayout(original, blocks.length) : null
+    // Ink height varies with the letters in a line. Let lines of about the same size share one size.
+    const sizes = (rows ?? []).map((row) => row.font).filter((font) => font <= 0.036)
+    const body = sizes.sort((a, b) => a - b)[sizes.length >> 1]
+    for (const row of rows ?? [])
+      if (row.font <= 0.036 && Math.abs(row.font / body - 1) < 0.25) row.font = body
     if (rows && backdrop) {
       list.classList.add("aligned")
       list.append(backdrop)

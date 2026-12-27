@@ -21,6 +21,8 @@ import {
   icon,
   iconBtn,
   langOptions,
+  mark,
+  notice,
   pick,
   segmented,
   span,
@@ -46,7 +48,7 @@ let lifecycle = new AbortController()
 const errorBox = div("notice error")
 errorBox.role = "alert"
 function message(error?: unknown) {
-  errorBox.textContent = error ? explain(error, info.prefs.locale) : ""
+  notice(errorBox, error ? explain(error, info.prefs.locale) : "", "error")
 }
 function enter(name: typeof panel) {
   panel = name
@@ -172,7 +174,8 @@ function textView() {
     }
   })
   copy.hidden = true
-  const run = button(tr("翻译", "Translate"), "primary", () => void go(), "parallel")
+  const run = button(tr("翻译", "Translate"), "primary", () => void go())
+  run.prepend(mark(16))
   const header = div(
     "header",
     iconBtn("back", tr("返回", "Back"), main),
@@ -275,20 +278,14 @@ function main() {
   )
   const page = button("", "primary translate-action", () => void (isPDF ? pdf() : perform({ op: "page" })))
   const view = tr("显示方式", "Page display")
-  const display = div(
-    "row",
-    icon("mode"),
-    span("", view),
-    span("spacer"),
-    segmented(
-      [
-        ["dual", tr("双语", "Bilingual")],
-        ["translated", tr("仅译文", "Translation")],
-      ],
-      prefs.display,
-      view,
-      (v) => void change({ display: v as Preferences["display"] }),
-    ),
+  const display = segmented(
+    [
+      ["dual", tr("双语", "Bilingual")],
+      ["translated", tr("仅译文", "Translation only")],
+    ],
+    prefs.display,
+    view,
+    (v) => void change({ display: v as Preferences["display"] }),
   )
   const inputLabel = tr("输入框翻译", "Translate input")
   const input = toggle(inputLabel, prefs.input, () => {
@@ -298,10 +295,8 @@ function main() {
   const inputRow = el(
     "label",
     "row input-row",
-    icon("input"),
-    span("", inputLabel),
-    span("spacer"),
-    el("kbd", "", tr("空格 × 3", "Space × 3")),
+    icon("input", 20),
+    div("lines", span("", inputLabel), span("meta", tr("连按三下空格", "Press Space three times"))),
     input,
   )
   inputRow.title = tr("快速按三次空格翻译，Esc 取消", "Press Space three times to translate. Esc cancels.")
@@ -311,22 +306,19 @@ function main() {
     false,
     () => void perform(state.audio ? { op: "audio", on: false } : { op: "captions" }),
   )
-  const expand = button(
-    videoLabel,
-    "row-action",
-    () => {
-      ccExpanded = !ccExpanded
-      if (!ccExpanded && more.contains(errorBox)) {
-        message()
-        footer.before(errorBox)
-      }
-      paint()
-    },
-    "captions",
-  )
-  expand.append(icon("right", 12))
   const source = span("meta ellipsis")
-  const videoRow = div("row", expand, span("spacer"), source, video)
+  source.id = "caption-source"
+  const expand = button(videoLabel, "expander", () => {
+    ccExpanded = !ccExpanded
+    if (!ccExpanded && more.contains(errorBox)) {
+      message()
+      footer.before(errorBox)
+    }
+    paint()
+  })
+  expand.append(icon("right", 14))
+  expand.setAttribute("aria-describedby", source.id)
+  const videoRow = div("row", icon("captions", 20), div("lines", expand, source), video)
   const more = div("cc-more")
   const importFile = el("input")
   importFile.type = "file"
@@ -359,9 +351,9 @@ function main() {
     isPDF ? tr("打开其他 PDF", "Open another PDF") : tr("双页 PDF", "Side-by-side PDF"),
     "row-action full",
     () => void pdf(false),
-    isPDF ? "folder" : "pdf",
   )
-  openPDF.append(icon("external", 16))
+  openPDF.prepend(icon(isPDF ? "folder" : "pdf", 20))
+  openPDF.append(icon("external"))
   const pdfRow = div("row", openPDF)
   const tools = isPDF ? div("tools", pdfRow) : div("tools", display, inputRow, videoRow, more, pdfRow)
   if (!isPDF && prefs.floating) {
@@ -380,8 +372,8 @@ function main() {
           message(e)
         }
       },
-      "eye",
     )
+    restore.prepend(icon("eye", 20))
     void site()
       .then((result) => {
         if (result?.hidden && tools.isConnected) tools.append(restore)
@@ -396,15 +388,14 @@ function main() {
         : info.service?.protocol === "list"
           ? tr("自定义接口", "Custom API")
           : "DeepLX",
-    "row-action mono",
+    "row-action",
     () => settings(),
   )
   model.title = tr("更改翻译接口", "Change API endpoint")
-  model.append(icon("right", 12))
-  const dot = span("dot", "○")
+  model.append(icon("right", 14))
   const count = span("meta")
   const retry = button(tr("重试", "Retry"), "link", () => void perform({ op: "retry" }))
-  const footer = div("status", dot, model, count, retry)
+  const footer = div("status", model, count, retry)
   const feedback = div("notice")
   feedback.role = "status"
   let busy = false
@@ -456,23 +447,23 @@ function main() {
         ? tr("恢复原文", "Show original")
         : tr("翻译网页", "Translate page")
     if (page.querySelector(".label")?.textContent !== title)
-      page.replaceChildren(
-        icon(isPDF ? "pdf" : state.page ? "original" : "parallel"),
-        span("label", title),
-        span("spacer"),
-        isPDF ? icon("external", 14) : span("mono", shortcut),
-      )
-    page.className = "translate-action " + (state.page ? "quiet" : "primary")
+      page.replaceChildren(isPDF ? icon("pdf", 20) : mark(16), span("label", title))
+    page.className = "translate-action " + (state.page ? "active" : "primary")
     page.disabled = blocked && !isPDF
-    page.title = page.disabled ? explain("noAccess", info.prefs.locale) : title
+    page.title = page.disabled
+      ? explain("noAccess", info.prefs.locale)
+      : [title, shortcut].filter(Boolean).join("  ")
     video.ariaChecked = String(state.captions)
     video.disabled = blocked || isPDF
     video.title = video.disabled ? page.title : videoLabel
+    const player = tr("播放器字幕 CC", "Player captions (CC)")
     const names = {
-      none: state.captions ? tr("等候字幕", "Waiting") : "",
-      dom: "CC",
-      track: "CC",
-      audio: tr("转写中", "Live"),
+      none: state.captions
+        ? tr("等候字幕", "Waiting for captions")
+        : tr("原文在上，译文在下", "Original above, translation below"),
+      dom: player,
+      track: player,
+      audio: tr("正在转写本页音频", "Transcribing this tab"),
       file: state.mediaName || "SRT",
     }
     source.textContent = names[state.source]
@@ -497,28 +488,23 @@ function main() {
           "优先读取播放器字幕。没有字幕时，可导入字幕文件或设置语音转写。",
           "Uses the player’s captions. You can also load a subtitle file or configure speech to text.",
         )
-    dot.textContent = state.pending ? "⠿" : state.page || state.captions ? "●" : "○"
-    dot.classList.toggle("running", state.page || state.captions)
     count.textContent = state.pending
       ? tr("翻译中…", "Translating…")
       : state.page
-        ? state.done + tr(" 段", " blocks")
+        ? tr("已翻译 " + state.done + " 段", state.done + " translated")
         : ""
-    feedback.textContent =
-      blocked && !isPDF
-        ? explain("noAccess", info.prefs.locale)
-        : state.failed && state.error
-          ? explain(state.error, info.prefs.locale)
-          : state.ccError
-            ? explain(state.ccError, info.prefs.locale)
-            : state.captions && state.source === "none"
-              ? tr(
-                  "尚未读到字幕。可开启 CC 或使用语音转写。",
-                  "No captions yet. Turn on CC or transcribe this tab.",
-                )
-              : ""
+    const failure = (state.failed && state.error) || state.ccError
+    const waiting = state.captions && state.source === "none"
+    if (blocked && !isPDF) notice(feedback, explain("noAccess", info.prefs.locale), "warning")
+    else if (failure) notice(feedback, explain(failure, info.prefs.locale), "error")
+    else if (waiting)
+      notice(
+        feedback,
+        tr("尚未读到字幕。可开启 CC 或使用语音转写。", "No captions yet. Turn on CC or transcribe this tab."),
+        "warning",
+      )
+    else notice(feedback, "")
     retry.hidden = !state.failed
-    feedback.className = "notice" + (state.failed || state.ccError ? " error" : "")
     clearTimeout(poll)
     if ((state.page || state.captions) && !blocked)
       poll = setTimeout(
@@ -535,7 +521,7 @@ function main() {
     try {
       filename = decodeURIComponent(filename)
     } catch {}
-    const file = div("pdf-name mono", icon("page", 14), span("ellipsis", filename))
+    const file = div("pdf-name", icon("page", 14), span("ellipsis", filename))
     file.title = filename
     root.append(file)
   }

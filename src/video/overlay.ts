@@ -1,14 +1,19 @@
 import { element, Surface } from "../content/surface"
 import { localize, type Preferences } from "../core/model"
 const extra = `
- .caption{position:fixed;width:max-content;transform:translateX(-50%);text-align:center;line-height:1.34;font-weight:570;pointer-events:none;white-space:pre-line;text-wrap:balance;overflow-wrap:anywhere;color:#faf9f5;text-shadow:0 1px 2px rgb(0 0 0/.65);border-radius:6px;padding:.21em .57em .25em;background:rgb(15 15 14/.86)}
+ .caption{position:fixed;width:max-content;transform:translateX(-50%);text-align:center;line-height:1.34;font-weight:570;pointer-events:none;white-space:pre-line;text-wrap:balance;overflow-wrap:anywhere;color:#fff;text-shadow:0 1px 2px rgb(5 12 20/.4);border-radius:min(.5em,14px);padding:.3em .8em .4em;background:rgb(8 16 25/.68);backdrop-filter:blur(14px) saturate(1.3);box-shadow:inset 0 0 0 1px rgb(255 255 255/.1),0 8px 24px -8px rgb(5 12 20/.45)}
  .caption.long{overflow:auto;pointer-events:auto;overscroll-behavior:contain;scrollbar-width:thin}
- .source{color:#e7e4de;font-size:.8em;font-weight:450;}
- .target:not(:empty){font-size:1em;letter-spacing:.01em}
+ .source{color:rgb(255 255 255/.86);font-size:.72em;font-weight:450}
+ .target:not(:empty){font-size:1em;font-weight:600;letter-spacing:.005em}
+ .source:only-child,.source:has(+.target:empty){font-size:.9em;color:#fff}
  .source:not(:empty)+.target:not(:empty){margin-top:.1em}
- .control{position:fixed;pointer-events:auto;display:flex;align-items:center;gap:6px;font-size:12px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius-sm);padding:2px 4px 2px 10px}
- .control:before{content:"";width:6px;height:6px;background:var(--accent);border-radius:100%}
- .control button{color:var(--ink)}
+ .control{position:fixed;pointer-events:auto;display:flex;align-items:center;gap:8px;font-size:13px;color:#fff;background:rgb(8 16 25/.68);backdrop-filter:blur(14px) saturate(1.3);box-shadow:inset 0 0 0 1px rgb(255 255 255/.12),0 6px 18px -6px rgb(5 12 20/.5);border-radius:var(--radius-sm);padding:4px 4px 4px 13px}
+ .control:before{content:"";width:7px;height:7px;background:#8cc4ff;border-radius:50%}
+ .control button{color:#fff;background:rgb(255 255 255/.14)}
+ .control button:hover{background:rgb(255 255 255/.24)}
+ .control button:focus-visible{outline-color:#fff}
+ @media (prefers-reduced-motion:no-preference){.control:before{animation:listening 1.8s ease-in-out infinite}@keyframes listening{50%{opacity:.6}}}
+ @media (prefers-reduced-transparency:reduce){.caption,.control{background:#0b131c;backdrop-filter:none}}
  .caption[hidden], .control[hidden]{display:none!important}
 `
 const widthOf = (text: string) => {
@@ -76,9 +81,9 @@ export class SubtitleOverlay {
     const maxWidth = Math.max(60, width * 0.9)
     const maxHeight = Math.max(28, height * 0.54)
     const estimate = () => {
-      const columns = Math.max(3, maxWidth / px - 1.25)
-      const rows = Math.ceil((this.units[0] * 0.8) / columns) * 0.8 + Math.ceil(this.units[1] / columns)
-      return px * (rows * 1.34 + 0.62)
+      const columns = Math.max(3, maxWidth / px - 1.7)
+      const rows = Math.ceil((this.units[0] * 0.72) / columns) * 0.72 + Math.ceil(this.units[1] / columns)
+      return px * (rows * 1.34 + 0.85)
     }
     while (px > 12 && estimate() > maxHeight * 0.83) px--
     this.box.classList.toggle("long", estimate() > maxHeight * 0.82)

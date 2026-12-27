@@ -1,0 +1,26 @@
+/* Tinted, blurred backdrop with a one-pixel specular edge. The host element must be positioned. */
+.glass {
+  background: var(--glass);
+  backdrop-filter: var(--glass-blur);
+  box-shadow:
+    0 0 0 0.5px var(--rim),
+    var(--shadow-popover);
+}
+.glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: linear-gradient(142deg, var(--glint), var(--glint-soft) 30% 66%, var(--glint));
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+@media (forced-colors: active) {
+  .glass {
+    border: 1px solid ButtonText;
+  }
+}

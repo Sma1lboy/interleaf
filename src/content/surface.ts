@@ -1,24 +1,39 @@
 import tokens from "../ui/tokens.css"
+import glass from "../ui/glass.css"
+import { mark, strokeIcon, tones } from "../ui/controls"
 import { localize, themeName, type Preferences } from "../core/model"
 import { own } from "./paragraphs"
 const base = `
  :host{all:initial!important;position:fixed!important;inset:auto!important;z-index:2147483647!important;padding:0!important;margin:0!important;border:none!important;width:auto!important;height:auto!important;background:transparent!important;overflow:visible!important;pointer-events:none!important}
  *{box-sizing:border-box}
- .body{font:var(--fs-body)/1.55 var(--font-sans);color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:normal;text-align:start}
- .card{pointer-events:auto;position:fixed;max-width:min(360px,calc(100vw - 24px));background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-popover);padding:8px 12px;overflow-wrap:anywhere}
- .message{display:flex;align-items:center;gap:8px;min-height:24px}
- .status{font:500 13px var(--font-mono);color:var(--accent);flex:none}
+ svg{display:block;flex:none}
+ .body{font:var(--fs-body)/1.5 var(--font-sans);color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:normal;text-align:start;-webkit-font-smoothing:antialiased}
+ .card{pointer-events:auto;position:fixed;isolation:isolate;border-radius:var(--radius);overflow-wrap:anywhere}
+ .message{display:flex;align-items:center;gap:10px}
+ .status{flex:none;color:var(--success)}
+ .status.busy{width:16px;height:16px;border:2px solid var(--ray);border-right-color:transparent;border-radius:50%}
  .error{color:var(--error)}
- .answer{white-space:pre-wrap;max-height:min(290px,42vh);overflow:auto;font-size:14px;padding:4px 2px 8px;user-select:text}
+ button{cursor:pointer;background:none;color:var(--mark);font:560 13px/1 var(--font-sans);border:0;border-radius:var(--radius-xs);min-height:32px;min-width:32px;padding-inline:10px;white-space:nowrap}
+ button:hover{background:var(--accent-soft)}
+ button:focus-visible{outline:2px solid var(--mark);outline-offset:-1px}
+ .key,.close{color:var(--muted)}
+ .key{min-height:24px;font-weight:500;background:var(--inset)}
+ .key:hover,.close:hover{color:var(--ink);background:var(--menu)}
+ .close{display:grid;place-items:center;padding:0}
+ .toast{left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:min(440px,calc(100vw - 24px));min-height:48px;padding:8px 18px 8px 15px;border-radius:16px}
+ .toast:has(button){padding-right:8px}
+ .panel{width:min(340px,calc(100vw - 24px));padding:8px 8px 14px 16px}
+ .name{font-size:var(--fs-title);font-weight:620;letter-spacing:-.015em;margin-left:-2px}
  .spacer{flex:1}
- button{cursor:pointer;background:none;color:var(--muted);font:500 12px var(--font-sans);border:none;border-radius:var(--radius-xs);min-height:24px;min-width:24px;white-space:nowrap;padding-inline:4px}
- button:hover{color:var(--ink);background:var(--hover)}
- button:focus-visible{outline:1px solid var(--focus);outline-offset:1px}
- .name{font:700 12px var(--font-mono);color:var(--ink);letter-spacing:.02em}
- .toast{left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px)}
+ .answer{white-space:pre-wrap;max-height:min(290px,42vh);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;font-size:16px;line-height:1.65;padding:4px 10px 0 0;user-select:text}
+ .answer.wait{color:var(--muted);font-size:14px}
+ .answer.error{font-size:14px}
  @media (prefers-reduced-motion:no-preference){
-   .card{animation:appear .14s cubic-bezier(.16,1,.3,1)}
-   @keyframes appear {from{opacity:0;translate:0 4px}to{opacity:1;translate:0 0}}
+   .card{animation:appear .2s var(--curve)}
+   .status.busy{animation:turn .8s linear infinite}
+   button{transition:background-color .15s,color .15s}
+   @keyframes appear{from{opacity:0;translate:0 8px}}
+   @keyframes turn{to{rotate:1turn}}
  }
 `
 export function element<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: string) {
@@ -39,7 +54,7 @@ export class Surface {
     this.body.dir = "ltr"
     this.root.append(this.body)
     const styles = new CSSStyleSheet()
-    styles.replaceSync(tokens + base + extra)
+    styles.replaceSync(tokens + glass + base + extra)
     this.root.adoptedStyleSheets = [styles]
     this.mount()
   }
@@ -79,25 +94,18 @@ export function toast(
 ) {
   dismiss()
   const ui = new Surface(prefs)
-  const panel = element("div", "card toast message")
-  const dot = element("span", "status" + (error ? " error" : ""), error ? "!" : busy ? "⠋" : "✓")
+  const panel = element("div", "card glass toast message")
+  const dot = element("span", "status" + (error ? " error" : busy ? " busy" : ""))
   dot.ariaHidden = "true"
+  if (!busy) dot.append(strokeIcon(tones[error ? "error" : "pass"], 20))
   panel.setAttribute("role", error ? "alert" : "status")
   panel.append(dot, element("span", "", message))
   const lifecycle = new AbortController()
   const timer = duration ? setTimeout(close, duration) : undefined
-  let frame = 0
-  const anim =
-    busy && !matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? setInterval(() => {
-          dot.textContent = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"[++frame % 10]
-        }, 92)
-      : undefined
   function close() {
     if (previous !== close) return
     previous = undefined
     clearTimeout(timer)
-    clearInterval(anim)
     lifecycle.abort()
     ui.remove()
   }
@@ -111,7 +119,7 @@ export function toast(
     panel.append(button)
   }
   if (cancel) {
-    const button = element("button", "", "Esc")
+    const button = element("button", "key", "Esc")
     button.title = localize(prefs.locale)("取消", "Cancel")
     button.onpointerdown = (e) => e.preventDefault()
     button.onclick = () => {
@@ -146,20 +154,17 @@ export function selectionCard(
   dismiss()
   const tr = localize(prefs.locale)
   const ui = new Surface(prefs)
-  const box = element("div", "card")
-  box.style.width = "324px"
+  const box = element("div", "card glass panel")
   box.setAttribute("role", "dialog")
   box.ariaLabel = tr("划词翻译", "Selection")
   const head = element("div", "message")
-  const title = element("span", "name")
-  title.append(element("span", "status", "[ "), "rove", element("span", "status", " ]"))
   const copy = element("button", "", tr("复制", "Copy"))
   copy.hidden = true
-  const close = element("button", "", "×")
+  const close = element("button", "close")
+  close.append(strokeIcon("M7 7l10 10M7 17 17 7", 18))
   close.ariaLabel = tr("关闭", "Close")
-  close.style.fontSize = "16px"
-  head.append(title, element("span", "spacer"), copy, close)
-  const body = element("div", "answer", tr("翻译中…", "Translating…"))
+  head.append(mark(20), element("span", "name", "Interleaf"), element("span", "spacer"), copy, close)
+  const body = element("div", "answer wait", tr("翻译中…", "Translating…"))
   body.dir = "auto"
   body.setAttribute("aria-live", "polite")
   box.append(head, body)
@@ -201,6 +206,7 @@ export function selectionCard(
   void result.then(
     (text) => {
       if (signal.aborted) return
+      body.className = "answer"
       body.textContent = text
       copy.hidden = false
       copy.onclick = async () => {
@@ -219,7 +225,7 @@ export function selectionCard(
     },
     (e) => {
       if (signal.aborted) return
-      body.classList.add("error")
+      body.className = "answer error"
       body.textContent = e.message
       place()
     },

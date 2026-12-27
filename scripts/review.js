@@ -92,23 +92,22 @@ function showReview(pictures, meta, cases, items) {
     el("hit-free").hidden = panel !== "config"
     const scale = 100 / meta[right].height
     all("[data-source]").forEach((b, i) => {
-      b.style.top = (97 + i * 45) * scale + "%"
-      b.style.height = 41 * scale + "%"
+      b.style.top = (114 + i * 54) * scale + "%"
+      b.style.height = 52 * scale + "%"
       set(b, b.dataset.source === source)
     })
     for (const id of ["hit-custom", "hit-free"]) {
-      el(id).style.top = 56 * scale + "%"
-      el(id).style.height = 29 * scale + "%"
+      el(id).style.top = 60 * scale + "%"
+      el(id).style.height = 42 * scale + "%"
     }
     el("demo-note").textContent =
       panel === "free"
         ? "点选接口查看配置。这里仅切换截图，不会发送文字。"
         : "预览使用示例文字，设置请在扩展中修改。"
     for (const item of all("[data-color]")) {
-      const value = getComputedStyle(document.documentElement)
-        .getPropertyValue("--" + item.dataset.color)
-        .trim()
-      item.textContent = value.startsWith("rgb") ? "14%" : value
+      const { backgroundColor } = getComputedStyle(item.parentElement.firstElementChild)
+      const channels = backgroundColor.match(/\d+/g).slice(0, 3)
+      item.textContent = "#" + channels.map((n) => Number(n).toString(16).padStart(2, "0")).join("")
     }
   }
   function chooseScene(n) {
