@@ -6,6 +6,8 @@ import { liveCaptions, Mask, playerScope, preferredTrack, primaryVideo, trackWin
 import { SubtitleOverlay } from "./overlay"
 import { Timeline } from "./timeline"
 
+const pageURL = () => location.href.split("#")[0]
+
 export class Captions {
   private abort = new AbortController()
   private mediaAbort?: AbortController
@@ -29,6 +31,8 @@ export class Captions {
   private audioTimer?: ReturnType<typeof setTimeout>
   private update: ReturnType<typeof setInterval>
   private lastSrc = ""
+  private page = pageURL()
+  private length = 0
   private controlledCC?: HTMLButtonElement
   source: Status["source"] = "none"
   error?: string
@@ -59,7 +63,12 @@ export class Captions {
       v = primaryVideo(!v?.isConnected) || (v?.isConnected ? v : undefined)
     }
     if (v !== this.video || (!this.audio && v?.currentSrc !== this.lastSrc)) {
-      if (this.options.lines && this.lastSrc && v?.currentSrc && v.currentSrc !== this.lastSrc) {
+      // Streaming players make a new blob: URL after a long seek or a quality change. That is still the same film.
+      const src = v?.currentSrc
+      const changed = src?.startsWith("blob:")
+        ? pageURL() !== this.page
+        : !!src && !!this.lastSrc && src !== this.lastSrc
+      if (this.options.lines && changed) {
         this.options = { ...this.options, lines: undefined, file: undefined }
       }
       this.attach(v)
@@ -236,7 +245,12 @@ export class Captions {
   private window() {
     if (!this.video || this.audio || this.abort.signal.aborted) return
     const t = this.video.currentTime
-    if (this.timeline) return this.timeline.window(t)
+    if (this.timeline) {
+      // An ad borrows the player and is shorter than the film, so its clock means nothing to the file.
+      const { duration } = this.video
+      if (duration > this.length) this.length = duration
+      return duration < this.length - 2 ? { current: [], next: [] } : this.timeline.window(t)
+    }
     if (this.source === "track" && this.track) return trackWindow(this.track, t)
   }
   private tick = () => {

@@ -147,6 +147,41 @@ for (const native of [false, true])
       }
     },
   )
+test("an imported file survives the player swapping its blob source and leaves with the page", async () => {
+  const h = await rig("/watch?kind=bare")
+  try {
+    const p = await h.open()
+    await configure(p, h.host.origin + "/v1")
+    const video = h.page.locator("video")
+    const original = await video.evaluate((v: HTMLVideoElement) => v.currentSrc)
+    // YouTube rebuilds its media source after long seeks and quality changes.
+    const swap = () =>
+      video.evaluate(async (v: HTMLVideoElement, original) => {
+        const film = await (await fetch(original)).blob()
+        const ready = new Promise((r) => v.addEventListener("loadeddata", r, { once: true }))
+        v.src = URL.createObjectURL(film)
+        await ready
+        v.currentTime = 0.5
+      }, original)
+    await swap()
+    await p.getByRole("button", { name: "视频字幕", exact: true }).click()
+    await p.locator('input[type="file"]').setInputFiles({
+      name: "captions.srt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("1\n00:00:00,000 --> 00:00:05,000\nAll the windows were open.\n"),
+    })
+    const screen = await visible(h.page)
+    await expect.poll(screen).toContain("所有的窗户都开着。")
+    await swap()
+    await h.page.waitForTimeout(1300)
+    await expect.poll(screen).toContain("所有的窗户都开着。")
+    await h.page.evaluate(() => history.pushState(null, "", "/watch?kind=bare&v=next"))
+    await swap()
+    await expect.poll(screen).not.toContain("所有的窗户都开着。")
+  } finally {
+    await h.close()
+  }
+})
 test("a delayed answer must not cover the next timestamp", async () => {
   const h = await rig("/watch?kind=native")
   try {

@@ -17,6 +17,7 @@
     "bench": "node --import tsx scripts/bench.ts",
     "live": "node --import tsx scripts/live-check.ts",
     "live:free": "node --import tsx scripts/free-live.ts",
+    "live:video": "node --import tsx scripts/live-video.ts",
     "upgrade:check": "node --import tsx scripts/upgrade-check.ts",
     "soak": "node --import tsx scripts/endurance.ts",
     "format": "prettier --write src tests scripts demo docs tsconfig.json playwright.config.ts",
