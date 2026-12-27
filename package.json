@@ -11,6 +11,7 @@
     "e2e": "npm run build && playwright test",
     "verify": "npm run check && npm test && npm run e2e",
     "package": "node scripts/build.mjs && node scripts/package.mjs && node scripts/check-package.mjs",
+    "release:cws": "npm run package && node --import tsx scripts/release-cws.ts",
     "speech": "node scripts/speech.mjs",
     "index:translate": "node scripts/index-translate.mjs",
     "speech:setup": "sh scripts/setup-speech.sh",

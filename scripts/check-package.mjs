@@ -61,13 +61,18 @@ for (const [path, bytes] of Object.entries(files)) {
     const text = Buffer.from(bytes).toString("utf8")
     assert.doesNotMatch(
       text,
-      /\/Users\/jacksonc|test-credential-123|\.local\/|sourceMappingURL=/i,
+      /\/Users\/jacksonc|test-credential-123|\.local\/|sourceMappingURL=|127\.0\.0\.1:3425|gpt-6-luna/i,
     )
     if (path.endsWith(".html")) {
       assert.doesNotMatch(text, /(?:src|href)=["']https?:/i)
       for (const match of text.matchAll(/(?:src|href)=["']([^"']+)["']/g))
         assert.ok(files[match[1]], "Missing " + match[1])
     }
+  }
+  if (/^_locales\/[^/]+\/messages\.json$/.test(path)) {
+    const messages = JSON.parse(Buffer.from(bytes).toString("utf8"))
+    assert.ok(messages.extName?.message?.length > 0 && messages.extName.message.length <= 75)
+    assert.ok(messages.extDescription?.message?.length > 0 && messages.extDescription.message.length <= 132)
   }
   if (path.endsWith(".png")) {
     const size = Number(path.split("/").at(-1).split(".")[0])

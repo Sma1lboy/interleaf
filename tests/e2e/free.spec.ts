@@ -327,6 +327,8 @@ test("free and manual views fit the popup in both locales and meet automatic acc
         expect(issues).toEqual([])
       }
       if (locale === "zh") {
+        await btn(p, "免费接口").click()
+        await p.getByRole("radio", { name: "Google" }).check()
         await p.locator("summary").last().click()
         await p.getByLabel("外观", { exact: true }).selectOption("light")
         await p.getByLabel("界面语言", { exact: true }).selectOption("en")

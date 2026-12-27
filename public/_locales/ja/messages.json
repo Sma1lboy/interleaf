@@ -1,0 +1,19 @@
+{
+  "extName": {
+    "message": "Interleaf",
+    "description": "Extension name shown in Chrome toolbar and Chrome Web Store"
+  },
+  "extDescription": {
+    "message": "31言語に対応。無料エンドポイントや自分のAPIでWebページ、入力欄、見開きPDF、動画字幕を対訳表示できます。",
+    "description": "Short summary shown in Chrome Web Store (max 132 characters)"
+  },
+  "cmdPage": {
+    "message": "ページを翻訳 / 原文に戻す"
+  },
+  "cmdCaptions": {
+    "message": "動画の二言語字幕を切り替え"
+  },
+  "cmdSelection": {
+    "message": "選択テキストまたは入力欄を翻訳"
+  }
+}

@@ -1,12 +1,14 @@
 {
   "manifest_version": 3,
-  "minimum_chrome_version": "137",
-  "name": "Interleaf",
+  "minimum_chrome_version": "129",
+  "default_locale": "zh_CN",
+  "name": "__MSG_extName__",
   "version": "0.2.0",
-  "description": "用免费接口或自己的 API 翻译网页、输入框、双页 PDF 和视频字幕。点击网页右侧按钮即可对照阅读。",
+  "description": "__MSG_extDescription__",
+  "homepage_url": "https://github.com/Sma1lboy/interleaf",
   "icons": {"16":"icons/16.png","32":"icons/32.png","48":"icons/48.png","128":"icons/128.png"},
   "action": {
-    "default_title": "Interleaf",
+    "default_title": "__MSG_extName__",
     "default_popup": "popup.html",
     "default_icon": {"16":"icons/16.png","24":"icons/24.png","32":"icons/32.png","48":"icons/48.png"}
   },
@@ -32,9 +34,9 @@
     "use_dynamic_url":true
   }],
   "commands": {
-    "page": {"suggested_key":{"default":"Alt+Shift+A"},"description":"翻译网页或恢复原文"},
-    "captions": {"suggested_key":{"default":"Alt+Shift+C"},"description":"打开或关闭双语字幕"},
-    "selection": {"description":"翻译选中的文字或当前输入框"}
+    "page": {"suggested_key":{"default":"Alt+Shift+A"},"description":"__MSG_cmdPage__"},
+    "captions": {"suggested_key":{"default":"Alt+Shift+C"},"description":"__MSG_cmdCaptions__"},
+    "selection": {"description":"__MSG_cmdSelection__"}
   },
   "content_security_policy": {
     "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"

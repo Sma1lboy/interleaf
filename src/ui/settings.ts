@@ -13,7 +13,6 @@ import {
 import { explain, fail } from "../core/errors"
 import {
   localize,
-  localService,
   label,
   type Language,
   type Endpoint,
@@ -110,7 +109,8 @@ export function showSettings({ container, info, back, complete, speech = false }
   const { prefs } = info
   const { locale } = prefs
   const tr = localize(locale)
-  const stored = info.service && !isFree(info.service.protocol) ? info.service : (info.custom ?? localService)
+  const blankCustom: Service = { protocol: "chat", url: "", model: "", key: "" }
+  const stored = info.service && !isFree(info.service.protocol) ? info.service : (info.custom ?? blankCustom)
   const initial = info.service?.protocol
   let free = isFree(initial)
   let selected: FreeSource = isFree(initial) ? initial : "google"
@@ -123,8 +123,8 @@ export function showSettings({ container, info, back, complete, speech = false }
     : div("header", wordmark(), span("spacer"), title)
   const form = el("form", "settings-form")
   form.autocomplete = "off"
-  const url = field("API Endpoint", stored.url, "https://api.example.com/v1")
-  const model = field(tr("模型", "Model"), stored.model, "model-id")
+  const url = field("API Endpoint", stored.url, "https://api.openai.com/v1")
+  const model = field(tr("模型", "Model"), stored.model, "gpt-4o-mini")
   const key = field("API Key", stored.key, tr("可选", "Optional"), true, locale)
   forgetOnOriginChange(url.control, key.control)
   const protocol = pick(

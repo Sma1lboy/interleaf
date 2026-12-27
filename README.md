@@ -1,8 +1,8 @@
 # Interleaf
 
-Chrome 的双语阅读扩展。点击网页右侧的悬浮按钮即可翻译或恢复原文。网页、划词、输入框、双页 PDF 和视频字幕共用你选定的免费接口或自定义 API。没有会员、广告、遥测或自动切换服务。
+Chrome 的多语言双语阅读扩展，支持 31 种语言自由互译（含中、英、日、韩、法、德、西、俄、阿拉伯语等及 RTL 排版）。点击网页右侧的悬浮按钮即可翻译或恢复原文。网页、划词、输入框、双页 PDF 和视频字幕共用你选定的免费接口或自定义 API。没有会员、广告、遥测或自动切换服务。
 
-[看实测画面和图标](artifacts/preview.html) · [设计资源](artifacts/rove-translate-icons.zip) · [设计说明](docs/design.md) · [验证报告](docs/verification.md)
+[看实测画面和图标](artifacts/preview.html) · [设计资源](artifacts/rove-translate-icons.zip) · [设计说明](docs/design.md) · [隐私政策](docs/privacy.md) · [Chrome Web Store 上架资料](docs/chrome-web-store.md) · [验证报告](docs/verification.md)
 
 ## 先试用
 
@@ -51,7 +51,7 @@ Windows 和 Linux 使用 `Alt + Shift + A` / `Alt + Shift + C`。快捷键可在
 
 ## 设置自己的翻译接口
 
-「我的 API」预填 `http://127.0.0.1:3425/v1` 与 `auto/gpt-6-luna`，对应此 Mac 上的 Magpie 服务。预填值可以全部替换，首次需手动保存。测试连接只发送一条固定短句。密钥留空适用于不需要鉴权的本机接口。
+在设置的「我的 API」里填写你的接口地址、模型和密钥（首次需手动保存）。测试连接只发送一条固定短句。密钥留空适用于不需要鉴权的本机接口（如 Ollama、LM Studio 或本机网关）。
 
 | 协议        | 地址和参数                                                                                                                             |
 | ----------- | -------------------------------------------------------------------------------------------------------------------------------------- |

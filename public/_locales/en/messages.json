@@ -1,0 +1,19 @@
+{
+  "extName": {
+    "message": "Interleaf",
+    "description": "Extension name shown in Chrome toolbar and Chrome Web Store"
+  },
+  "extDescription": {
+    "message": "Bilingual reading across 31 languages for webpages, inputs, side-by-side PDFs, and video subtitles with free or custom APIs.",
+    "description": "Short summary shown in Chrome Web Store (max 132 characters)"
+  },
+  "cmdPage": {
+    "message": "Translate page or show original"
+  },
+  "cmdCaptions": {
+    "message": "Toggle bilingual video subtitles"
+  },
+  "cmdSelection": {
+    "message": "Translate selected text or active input"
+  }
+}

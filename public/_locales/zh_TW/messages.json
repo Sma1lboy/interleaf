@@ -1,0 +1,19 @@
+{
+  "extName": {
+    "message": "Interleaf",
+    "description": "Extension name shown in Chrome toolbar and Chrome Web Store"
+  },
+  "extDescription": {
+    "message": "支援 31 種語言互譯。使用免費介面或自己的 API 翻譯網頁、輸入框、雙頁 PDF 與影片字幕，點一下右側按鈕即可對照閱讀。",
+    "description": "Short summary shown in Chrome Web Store (max 132 characters)"
+  },
+  "cmdPage": {
+    "message": "翻譯網頁或恢復原文"
+  },
+  "cmdCaptions": {
+    "message": "開啟或關閉影片雙語字幕"
+  },
+  "cmdSelection": {
+    "message": "翻譯選取的文字或目前輸入框"
+  }
+}

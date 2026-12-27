@@ -1,0 +1,19 @@
+{
+  "extName": {
+    "message": "Interleaf",
+    "description": "Extension name shown in Chrome toolbar and Chrome Web Store"
+  },
+  "extDescription": {
+    "message": "31개 언어 상호 번역 지원. 무료 엔드포인트 또는 개인 API로 웹페이지, 입력창, 양면 PDF, 영상 이중 자막을 바로 비교해 읽으세요.",
+    "description": "Short summary shown in Chrome Web Store (max 132 characters)"
+  },
+  "cmdPage": {
+    "message": "웹페이지 번역 / 원문 복원"
+  },
+  "cmdCaptions": {
+    "message": "영상 이중 자막 켜기/끄기"
+  },
+  "cmdSelection": {
+    "message": "선택한 텍스트 또는 입력창 번역"
+  }
+}

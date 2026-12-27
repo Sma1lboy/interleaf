@@ -40,10 +40,12 @@ export async function verify(ctx: BrowserContext, tab: Page, id: string, free = 
   await shot(tab, "sample")
   let p = await panel()
   await shot(p, "setup")
-  await expect(p.getByLabel("API Endpoint")).toHaveValue(localService.url)
   if (free) {
     await p.getByRole("button", { name: "免费接口", exact: true }).click()
     await p.getByRole("radio", { name: "Google", exact: true }).check()
+  } else {
+    await p.getByLabel("API Endpoint").fill(localService.url)
+    await p.getByLabel("模型", { exact: true }).fill(localService.model)
   }
   await p.getByRole("button", { name: "保存", exact: true }).click()
   await expect(p.locator(".tools")).toBeVisible()
