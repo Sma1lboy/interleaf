@@ -1,7 +1,8 @@
 import type { Locale, Theme } from "./model"
 
 export type FloatIntent =
-  { op: "init" | "page" | "captions" | "panel" | "hide" | "show" } | { op: "move"; position: number }
+  | { op: "init" | "page" | "captions" | "panel" | "hide" | "hide-all" | "show" }
+  | { op: "move"; position: number }
 
 export interface FloatConfig {
   hidden: boolean

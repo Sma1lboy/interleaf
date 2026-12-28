@@ -17,14 +17,16 @@ test("holding the button on a touchscreen reveals controls without sending text"
     const f = await floatControls(t)
     const { x, y } = await f.locate()
     await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] })
-    await expect.poll(f.names).toContain("在本站隐藏")
+    await expect.poll(f.names).toContain("隐藏悬浮按钮")
     await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
     await t.waitForTimeout(380)
     expect(await f.names()).toContain("打开扩展面板")
     expect(h.host.calls).toHaveLength(0)
-    const c = await f.locate("在本站隐藏")
-    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: c.x, y: c.y }] })
-    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
+    for (const name of ["隐藏悬浮按钮", "在本站隐藏"]) {
+      const { x, y } = await f.locate(name)
+      await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] })
+      await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
+    }
     await expect(t.locator(host)).toHaveCount(0)
     expect(h.host.calls).toHaveLength(0)
   } finally {
@@ -140,6 +142,7 @@ test("hide affects only this hostname, with toolbar undo, restore all and a glob
     await configure(p, h.host.origin + "/v1")
     await p.close()
     const f = await floatControls(h.page)
+    await f.click("隐藏悬浮按钮")
     await f.click("在本站隐藏")
     await expect(h.page.locator(host)).toHaveCount(0)
     await h.page.reload()
@@ -152,6 +155,7 @@ test("hide affects only this hostname, with toolbar undo, restore all and a glob
     await q.getByRole("button", { name: "在本站显示悬浮按钮" }).click()
     await expect(h.page.locator(host)).toHaveCount(1)
     await q.close()
+    await f.click("隐藏悬浮按钮")
     await f.click("在本站隐藏")
     await expect(h.page.locator(host)).toHaveCount(0)
     const r = await h.open()
@@ -177,6 +181,39 @@ test("hide affects only this hostname, with toolbar undo, restore all and a glob
   }
 })
 
+test("hide asks where: a double click is harmless, and all sites turns the button off until Settings", async () => {
+  const h = await rig()
+  try {
+    const p = await h.open()
+    await configure(p, h.host.origin + "/v1")
+    await p.close()
+    const f = await floatControls(h.page)
+    await f.click("隐藏悬浮按钮")
+    await expect.poll(f.names).toEqual(expect.arrayContaining(["在本站隐藏", "在所有网站隐藏", "返回"]))
+    expect(await f.visible()).toContain("工具栏里的 Interleaf")
+    await h.page.screenshot({ path: "test-results/hide-choice.png" })
+    await f.click("返回")
+    await expect.poll(f.names).toContain("隐藏悬浮按钮")
+    const { x, y } = await f.locate("隐藏悬浮按钮")
+    await h.page.mouse.dblclick(x, y)
+    await expect(h.page.locator(host)).toHaveCount(1)
+    await expect.poll(f.names).toContain("隐藏悬浮按钮")
+    await f.click("隐藏悬浮按钮")
+    await f.click("在所有网站隐藏")
+    await expect(h.page.locator(host)).toHaveCount(0)
+    await h.page.goto(h.host.origin.replace("127.0.0.1", "localhost") + "/")
+    await h.page.waitForLoadState("networkidle")
+    await expect(h.page.locator(host)).toHaveCount(0)
+    const q = await h.open()
+    await q.getByRole("button", { name: "设置", exact: true }).click()
+    await q.locator("summary").last().click()
+    await q.getByRole("switch", { name: "右侧悬浮按钮" }).click()
+    await q.getByRole("button", { name: "保存", exact: true }).click()
+    await expect(h.page.locator(host)).toHaveCount(1)
+  } finally {
+    await h.close()
+  }
+})
 test("one button per document, no invisible controls in print, no forged page messages or synthetic clicks", async () => {
   const h = await rig("/embed")
   try {

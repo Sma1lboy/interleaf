@@ -1,8 +1,9 @@
 import type { FloatIntent, FloatConfig, FloatActivity } from "../core/float"
 import { defaultPosition } from "../core/float"
 import { fail } from "../core/errors"
-import { settings } from "./store"
-import { tabAction } from "./tabs"
+import { safeSettings } from "../core/model"
+import { settings, updatePrefs } from "./store"
+import { broadcast, tabAction } from "./tabs"
 
 const prefix = "float-hidden/"
 const positionKey = "float-position"
@@ -72,6 +73,12 @@ export async function floatAction(intent: FloatIntent, sender: chrome.runtime.Me
       else await chrome.storage.local.set({ [siteKey]: true })
       void refreshButtons()
       return
+    case "hide-all": {
+      const { prefs } = await settings()
+      const info = await updatePrefs({ ...prefs, floating: false })
+      await broadcast({ op: "prefs", settings: safeSettings(info) })
+      return
+    }
     case "panel":
       return panel()
     case "page":

@@ -123,18 +123,22 @@ function install() {
     const word = span("word")
     const trigger = el("button", "trigger glass", mark(24), word)
     trigger.type = "button"
-    const control = (glyph: keyof typeof compactPaths, f: () => void) => {
+    const control = (glyph: keyof typeof compactPaths, f: (e: MouseEvent) => void) => {
       const b = el("button", "", strokeIcon(compactPaths[glyph], 20), span("word"))
       b.type = "button"
       b.onclick = (e) => {
-        if (e.isTrusted) f()
+        if (e.isTrusted) f(e)
       }
       return b
     }
     const cc = control("captions", () => void act("captions"))
     const panel = control("settings", () => void act("panel"))
-    const hide = control("eyeOff", () => void act("hide"))
-    const tray = div("tray glass", cc, panel, hide)
+    const hide = control("eyeOff", (e) => choose(true, e))
+    const site = control("page", () => void act("hide"))
+    const everywhere = control("globe", () => void act("hide-all"))
+    // It takes the place of Hide under the pointer, so a double click changes nothing.
+    const back = control("back", (e) => choose(false, e))
+    const tray = div("tray glass", cc, panel, hide, site, everywhere, back)
     const tip = div("tip glass")
     tip.role = "status"
     const rail = div("rail", trigger, tray, tip)
@@ -142,6 +146,7 @@ function install() {
     rail.ariaLabel = "Interleaf"
     root.append(rail)
     document.documentElement.append(host)
+    for (const b of [site, everywhere, back]) b.hidden = true
 
     let dragging: { id: number; start: number; pos: number; moved: boolean } | undefined
     let stopClick = false,
@@ -154,13 +159,31 @@ function install() {
       rail.style.setProperty("--y", value * 100 + "dvh")
       rail.toggleAttribute("data-bottom", value > 0.65)
     }
+    function choose(on: boolean, from?: MouseEvent) {
+      const usual = [cc, panel, hide],
+        places = [site, everywhere, back]
+      for (const b of on ? places : usual) b.hidden = false
+      // Hiding the button that has focus would send focus out of the rail and close it.
+      if (from) (on ? site : hide).focus({ preventScroll: true })
+      for (const b of on ? usual : places) b.hidden = true
+      clearTimeout(tipTimer)
+      tip.textContent = on
+        ? tr(
+            "想找回来：点浏览器工具栏里的 Interleaf，在面板或设置里打开。",
+            "To bring it back, click Interleaf in the browser toolbar, then use the panel or Settings.",
+          )
+        : ""
+      if ((from as PointerEvent | undefined)?.pointerType === "touch") deferClose(4600)
+    }
     function open() {
       clearTimeout(closeTimer)
+      if (!rail.hasAttribute("data-open") && !site.hidden) choose(false)
       if (!dragging?.moved) rail.setAttribute("data-open", "")
     }
     function close() {
       clearTimeout(closeTimer)
       rail.removeAttribute("data-open")
+      if (!site.hidden) tip.textContent = ""
     }
     function message(s: string) {
       clearTimeout(tipTimer)
@@ -264,7 +287,7 @@ function install() {
       void act("page")
     }
 
-    async function act(op: "page" | "captions" | "panel" | "hide") {
+    async function act(op: "page" | "captions" | "panel" | "hide" | "hide-all") {
       if (busy) return
       busy = true
       clearTimeout(tipTimer)
@@ -272,8 +295,9 @@ function install() {
       rail.ariaBusy = "true"
       try {
         const result = await request<(FloatActivity & { waiting?: boolean }) | undefined>({ op })
-        if (op === "hide") {
-          config!.hidden = true
+        if (op === "hide" || op === "hide-all") {
+          if (op === "hide") config!.hidden = true
+          else config!.enabled = false
           render()
           return
         }
@@ -327,7 +351,12 @@ function install() {
             ? tr("关闭双语字幕", "Turn off captions")
             : tr("双语字幕", "Bilingual captions")
         panel.ariaLabel = tr("打开扩展面板", "Open extension panel")
-        hide.ariaLabel = tr("在本站隐藏", "Hide on this site")
+        hide.ariaLabel = tr("隐藏悬浮按钮", "Hide this button")
+        site.ariaLabel = tr("在本站隐藏", "Hide on this site")
+        everywhere.ariaLabel = tr("在所有网站隐藏", "Hide on all sites")
+        back.ariaLabel = back.lastChild!.textContent = tr("返回", "Back")
+        site.lastChild!.textContent = tr("本站", "This site")
+        everywhere.lastChild!.textContent = tr("所有网站", "All sites")
         cc.lastChild!.textContent = tr("字幕", "Captions")
         panel.lastChild!.textContent = tr("面板", "Panel")
         hide.lastChild!.textContent = tr("隐藏", "Hide")

@@ -6,7 +6,11 @@ const settings =
   "M3 7h9m5 0h4M3 17h4m5 0h9M12 7a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0Zm-5 10a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0Z"
 const eyeOff =
   "M4 4l16 16M9.5 5.9A9.5 9.5 0 0 1 12 5.6c6 0 9.5 6.4 9.5 6.4a16 16 0 0 1-2.7 3.3M6.6 7.5A16 16 0 0 0 2.5 12S6 18.4 12 18.4a9.5 9.5 0 0 0 3-.5M10.1 10.2a2.7 2.7 0 0 0 3.7 3.8"
-export const compactPaths = { captions, settings, eyeOff } as const
+const page = "M6 3h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm8 0v5h5M8 12h8m-8 4h5"
+const globe =
+  "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3Z"
+const back = "M14.5 5.5 8 12l6.5 6.5"
+export const compactPaths = { captions, settings, eyeOff, page, globe, back } as const
 export const tones = {
   pass: "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Zm-3.7 8.8 2.6 2.6 4.9-5.4",
   warning: "M12 4 21 19.5H3ZM12 10v4m0 2.7v.1",
@@ -21,9 +25,9 @@ export const paths = {
   swap: "M4.8 8.6h14M15.2 5l3.6 3.6-3.6 3.6M19.2 15.4h-14M8.8 11.8l-3.6 3.6L8.8 19",
   right: "M9.5 6.5 15 12l-5.5 5.5",
   down: "M6.5 9.5 12 15l5.5-5.5",
-  back: "M14.5 5.5 8 12l6.5 6.5",
+  back,
   exit: "M6 18 18 6M6 6l12 12",
-  page: "M6 3h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm8 0v5h5M8 12h8m-8 4h5",
+  page,
   input: "M5.5 6h13q3 0 3 3v6q0 3-3 3h-13q-3 0-3-3V9q0-3 3-3ZM7 9.8v4.4m3.8 0h4.7",
   captions,
   pdf: "M12 6C9.6 4.6 6.6 4.2 3 4.2v14.4c3.6 0 6.6.4 9 1.8 2.4-1.4 5.4-1.8 9-1.8V4.2c-3.6 0-6.6.4-9 1.8Zm0 0v14.4",

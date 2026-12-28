@@ -83,6 +83,7 @@ async function visit(phase: "install" | "upgrade" | "restart") {
         await q.getByRole("button", { name: "保存", exact: true }).click()
         await expect(q.locator(".status")).toContainText("MyMemory")
         await q.close()
+        await f.click("隐藏悬浮按钮")
         await f.click("在本站隐藏")
         await expect(tab.locator("[data-rove-translate=float]")).toHaveCount(0)
       } else {

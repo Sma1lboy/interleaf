@@ -189,6 +189,7 @@ async function capture(light: boolean) {
     await t.evaluate(() => getSelection()?.removeAllRanges())
     if (!p.isClosed()) await p.close()
     await t.bringToFront()
+    await f.click("隐藏悬浮按钮")
     await f.click("在本站隐藏")
     await expect(t.locator("[data-rove-translate=float]")).toHaveCount(0)
     await snap(t, "sample-hidden")

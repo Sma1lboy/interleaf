@@ -140,6 +140,9 @@ svg {
   padding-inline: 8px;
   border-radius: 14px;
 }
+.tray button[hidden] {
+  display: none;
+}
 .tray button:hover {
   background: var(--menu);
 }
