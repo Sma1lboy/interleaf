@@ -1,42 +1,38 @@
 # Interleaf
 
-Chrome 的多语言双语阅读扩展，支持 31 种语言自由互译（含中、英、日、韩、法、德、西、俄、阿拉伯语等及 RTL 排版）。点击网页右侧的悬浮按钮即可翻译或恢复原文。网页、划词、输入框、双页 PDF 和视频字幕共用你选定的免费接口或自定义 API。没有会员、广告、遥测或自动切换服务。
+![Interleaf：网页、PDF 与视频双语对照](docs/images/cover.jpg)
 
-[看实测画面和图标](artifacts/preview.html) · [设计资源](artifacts/rove-translate-icons.zip) · [设计说明](docs/design.md) · [隐私政策](docs/privacy.md) · [Chrome Web Store 上架资料](docs/chrome-web-store.md) · [验证报告](docs/verification.md)
+看外文网页、PDF 或视频时，Interleaf 把译文排在原文旁边，不用切到别的标签页复制粘贴。点一下网页右侧的按钮开始翻译，再点一下恢复原文。它是一个 Chrome 扩展，支持 31 种语言。
 
-## 先试用
+可以直接用 Google、MyMemory 等免费接口，也可以填你自己的 API。没有账号、会员、广告和统计。翻译请求从你的浏览器直接发给你选的服务，不经过我们的服务器。
 
-在这台 Mac 上双击 [Start-Preview.command](Start-Preview.command)。它会打开独立的 Chrome for Testing，加载 `dist/`，并提供同一趟火车的短文、明信片、两页 PDF 和一段 26 秒的原创视频。点网页右侧的悬浮按钮，选「免费接口」里的 Google 或 MyMemory，点「保存」。再次点击悬浮按钮就能看到双语正文。
+**English:** Interleaf is a Chrome extension that puts translations next to the original text on webpages, PDFs and video captions, and translates what you type when you press Space three times. It covers 31 languages. Use a free endpoint without a key, or your own API. No account, ads or analytics. The interface is available in Chinese and English.
 
-试用浏览器使用临时配置。退出后，本次填写的设置会被清除。日常 Chrome 的账号和已有扩展都不受影响。
+[隐私政策 / Privacy](docs/privacy.md) · [数据发往哪里](docs/data.md) · [测试记录](docs/verification.md) · [反馈问题](https://github.com/Sma1lboy/interleaf/issues)
 
-## 在日常 Chrome 中使用
+| 网页                                          | PDF                                        | 视频                                                   |
+| --------------------------------------------- | ------------------------------------------ | ------------------------------------------------------ |
+| ![译文排在每段原文下面](docs/images/page.jpg) | ![左边原页，右边译文](docs/images/pdf.jpg) | ![原文在上，译文在下的双语字幕](docs/images/video.jpg) |
 
-1. 打开 `chrome://extensions`，启用开发者模式。
-2. 点「加载已解压的扩展程序」，选 [dist](dist)。如果使用 [ZIP 包](artifacts/rove-translate-0.2.0.zip)，先解压，选择直接包含 `manifest.json` 的目录。
-3. 固定 Interleaf，打开普通网页，点工具栏上的 Interleaf 图标。保存接口配置。安装前已打开的网页可以刷新一次。
-4. 如果其他翻译扩展也启用了输入框连按空格，只在一个扩展中保留这个触发方式，避免同一次输入触发两个请求。
+## 安装
 
-这份扩展是独立安装项。更新本地构建后，在扩展管理页点「重新加载」并刷新使用中的标签页。安装方式见 [Chrome 加载未打包扩展说明](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked)。
+还没有在 Chrome 应用商店上架，目前需要自己构建。需要 Chrome 129 以上和 Node.js 22.13 以上。
 
-## 右侧悬浮按钮
+```sh
+git clone https://github.com/Sma1lboy/interleaf.git
+cd interleaf
+npm ci
+npm run build
+```
 
-- 点一次翻译，翻译过程中再点可取消并恢复原文。移入按钮后，左侧可开关双语字幕、打开扩展面板或在本站隐藏按钮。长按可在触屏上展开。
-- 上下拖动调整高度，松开后记住相对位置。键盘也能用 `Tab` 聚焦、`↑` `↓` 移动、`Enter` 切换和 `Esc` 收起。全屏视频与打印时不显示。
-- 需要恢复时，点浏览器工具栏的扩展图标，再点「在本站显示悬浮按钮」。设置里的「输入与外观」可以统一开关悬浮按钮或恢复所有手动隐藏的网站。
+1. 打开 `chrome://extensions`，启用右上角的开发者模式。
+2. 点「加载已解压的扩展程序」，选刚生成的 `dist` 目录。
+3. 刷新已经打开的网页，点右侧的 Interleaf 按钮。第一次会打开设置，选「免费接口」里的 Google，点「保存」。
+4. 再点一次按钮，译文就会出现在原文下面。
 
-## 免费接口
+更新时重新构建，在扩展管理页点「重新加载」，再刷新网页。
 
-点主面板底部的服务名称或右上角设置，选「免费接口」。点选列表只预览，点「测试连接」发一条固定问候语，点「保存」才会换用所选服务。翻译时，服务商能收到待译文字。切换回「我的 API」可以找回上次保存的地址、模型和密钥。
-
-| 选项           | 用法和限制                                                                                                                                                                                                                                                                         |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Google         | 可直接使用。支持中英双向和批量段落。这是[非官方网页接口](https://cors.dev/guides/free-translation-api)，可能被限流或变更。                                                                                                                                                         |
-| MyMemory       | 可直接使用。支持中英互译，适合短文和输入框。[匿名额度](https://mymemory.translated.net/doc/usagelimits.php)为每天 5,000 字符，扩展按[单次 500 字节](https://mymemory.translated.net/doc/spec.php)拆分。                                                                            |
-| Apertium       | 可直接使用。仅列出[服务支持](https://wiki.apertium.org/wiki/Apertium-apy)的 9 组双向语言，包括英语和西班牙语。暂不支持中文。输入框跟随所选方向，切换回其他服务会恢复先前语言。                                                                                                     |
-| Bilibili Index | 支持中英互译。先双击 [Start-Index.command](Start-Index.command)，在使用时保持窗口运行。按[官方说明](https://github.com/bilibili/Index-Translate/blob/main/README_zh.md)经本机助手调用免费公网模型。[助手包](artifacts/rove-index-helper-0.2.0.zip)与[说明](docs/index-helper.md)。 |
-
-这些选项无需填 API Key。网络、额度与服务可用性由各提供方决定。文本接口处理有文字层的 PDF、字幕和转写结果。扫描页识别仍需可读图的自定义模型，无字幕音频仍需转写服务。
+**同时装了沉浸式翻译等其他翻译扩展时**，请只在一个扩展里开启视频字幕和连按空格。其他扩展会藏起 YouTube 的原生字幕，Interleaf 就读不到了。两边都开连按空格，同一段文字会被翻译两次。
 
 ## 常用操作
 
@@ -48,6 +44,25 @@ Chrome 的多语言双语阅读扩展，支持 31 种语言自由互译（含中
 | 视频   | 播放后在扩展里开启「视频字幕」或按 `⌥ ⇧ C`。优先使用播放器字幕。也可以展开这一行导入 SRT、WebVTT，或手动启动音频转写。                                                                                                                                             |
 
 Windows 和 Linux 使用 `Alt + Shift + A` / `Alt + Shift + C`。快捷键可在 `chrome://extensions/shortcuts` 中修改。
+
+## 右侧悬浮按钮
+
+- 点一次翻译，翻译过程中再点可取消并恢复原文。移入按钮后，左侧可开关双语字幕、打开扩展面板或在本站隐藏按钮。长按可在触屏上展开。
+- 上下拖动调整高度，松开后记住相对位置。键盘也能用 `Tab` 聚焦、`↑` `↓` 移动、`Enter` 切换和 `Esc` 收起。全屏视频与打印时不显示。
+- 需要恢复时，点浏览器工具栏的扩展图标，再点「在本站显示悬浮按钮」。设置里的「输入与外观」可以统一开关悬浮按钮或恢复所有手动隐藏的网站。
+
+## 免费接口
+
+点主面板底部的服务名称或右上角设置，选「免费接口」。点选列表只预览，点「测试连接」发一条固定问候语，点「保存」才会换用所选服务。翻译时，服务商能收到待译文字。切换回「我的 API」可以找回上次保存的地址、模型和密钥。
+
+| 选项           | 用法和限制                                                                                                                                                                                                                              |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Google         | 可直接使用。支持中英双向和批量段落。这是[非官方网页接口](https://cors.dev/guides/free-translation-api)，可能被限流或变更。                                                                                                              |
+| MyMemory       | 可直接使用。支持中英互译，适合短文和输入框。[匿名额度](https://mymemory.translated.net/doc/usagelimits.php)为每天 5,000 字符，扩展按[单次 500 字节](https://mymemory.translated.net/doc/spec.php)拆分。                                 |
+| Apertium       | 可直接使用。仅列出[服务支持](https://wiki.apertium.org/wiki/Apertium-apy)的 9 组双向语言，包括英语和西班牙语。暂不支持中文。输入框跟随所选方向，切换回其他服务会恢复先前语言。                                                          |
+| Bilibili Index | 支持中英互译。先双击 [Start-Index.command](Start-Index.command)，在使用时保持窗口运行。按[官方说明](https://github.com/bilibili/Index-Translate/blob/main/README_zh.md)经本机助手调用免费公网模型。见[助手说明](docs/index-helper.md)。 |
+
+这些选项无需填 API Key。网络、额度与服务可用性由各提供方决定。文本接口处理有文字层的 PDF、字幕和转写结果。扫描页识别仍需可读图的自定义模型，无字幕音频仍需转写服务。
 
 ## 设置自己的翻译接口
 
@@ -61,16 +76,17 @@ Windows 和 Linux 使用 `Alt + Shift + A` / `Alt + Shift + C`。快捷键可在
 
 远程地址使用 HTTPS。本机可使用 `http://127.0.0.1`、`http://localhost` 或 `http://[::1]`。密钥请放在 API Key 栏，改变地址来源时会清空旧密钥。除 Messages 使用 `x-api-key` 外，非空密钥通过 Bearer 头传递。扩展不会把请求切换到另一家提供商。更多细节见[接口与数据说明](docs/data.md)。
 
-## 无字幕视频
+## 没有字幕的视频
 
-可以使用自己的 Whisper 兼容接口。此 Mac 也已备好一个可选的本机转写服务。
+没有字幕时，可以把标签页的声音转成文字再翻译。你需要一个 Whisper 兼容的转写接口。
 
-1. 双击 [Start-Speech.command](Start-Speech.command)，等窗口显示「本地转写已就绪」，在使用期间保持运行。
-2. 展开「视频字幕」→「设置语音转写」，点「填入本机地址」，保存。也可在设置里的「无字幕视频转写」修改。
-3. 回到视频，点「转写本页音频」。当前标签页的声音会发送到所选转写地址，识别出的文字走翻译接口。**只在你主动开启后采集标签页音频，不使用麦克风。**
-4. 点播放器左上角「停止」或面板中的「停止转写」。离开页面也会停止。退出本机转写窗口即可结束本地服务。
+1. 展开「视频字幕」→「设置语音转写」，填写接口地址并保存。
+2. 回到视频，点「转写本页音频」。声音会发送到你填的转写地址，识别出的文字再发给翻译接口。**只在你点了以后才采集这个标签页的声音，不使用麦克风。**
+3. 点播放器左上角「停止」结束。离开页面也会停止。
 
-转写使用短音频片段，会有几秒延迟。字幕轨受播放器实现影响。无声视频、浏览器限制页面、部分受保护的媒体、无法采集的声音和只有烧录文字的画面无法保证自动翻译。有字幕文件时可直接导入。转写和翻译接口的计费与数据处理取决于你选择的服务。
+macOS 上可以在本机转写，声音不离开电脑：先运行 `npm run speech:setup`（需要 Git、CMake、C++ 工具链和约 547 MiB 的模型下载），以后双击 [Start-Speech.command](Start-Speech.command)，在设置里点「填入本机地址」。
+
+转写会有几秒延迟。受保护的视频、浏览器限制的页面和烧录在画面里的字幕无法翻译。有字幕文件时可以直接导入 SRT 或 WebVTT。
 
 ## PDF 和隐私
 
@@ -78,24 +94,6 @@ PDF.js 及资源随扩展打包，浏览器本地解析。默认仅将需要翻�
 
 API Key 存在浏览器本地扩展存储，只允许受信任的扩展页面和后台访问。该存储不等同于系统钥匙串。翻译缓存仅在内存中保存并限制大小，输入框和划词结果不进入复用缓存。网页脚本不接收密钥。使用敏感材料前请确认目标接口的隐私和保留策略。
 
-## 开发与复验
+## 参与开发
 
-Node.js 22.13+ 或 24+。浏览器回归还需要 FFmpeg 和 Playwright Chromium。试用素材生成使用 macOS 的 `say`。
-
-```sh
-npm ci
-npx playwright install chromium
-npm run verify
-npm run package
-```
-
-- `npm run check` 运行 TypeScript 检查，`npm test` 运行单元测试，`npm run e2e` 构建并在隔离浏览器里走用户入口。默认测试使用回环地址上的测试服务。
-- `npm run bench` 测试一万个段落的页面，`npm run soak -- 4 38 demo` 测试多轮翻译、滚动、暂停与恢复。
-- `npm run design` 根据资源和证据截图生成离线预览、图标和配色包。`npm run design:check` 验证 43 个界面、六个场景、主题和下载。`npm run design:shots` 从本地样例采集新的截图，输出在 `.local/review-shots`，不会直接替换证据或上传。核对后把它们复制到 `docs/evidence/0.2.0/`，再运行 `npm run design`。
-- `npm run study:float -- 250 trial` 检查悬浮按钮连续翻译与恢复、帧耗时、内存及嵌套页面。`npm run upgrade:check -- path/to/rove-translate-0.1.0.zip` 用临时配置核对升级前后的设置。
-- `npm run live:free -- --full` 用独立浏览器和自制样例实测三个直连接口，会消耗相应免费额度。单独启动两个本机助手后，加 `--speech --index` 可验证转写和 Index。普通自动化回归不依赖公网服务。
-- `npm run reuse`、`npm run playback`、`npm run study:pdf`、`npm run study:input` 分别覆盖反复开关、连续字幕播放、长文档、空闲恢复与中英混写。后两项可用参数控制页数或轮数。`npm run study:audio` 播放无字幕样片，验证真实采集与本地测试接口之间的音频格式、顺序和停止行为。播放、音频和文档测试需要先准备试读素材。
-- `npm run study:slow` 让本地服务延迟返回，验证正文超时期间的输入框响应和限流后的重试。`npm run study:scale` 在五档屏幕像素比下检查工具栏和 PDF。
-- `npm run demo:media` 在本机生成试用素材，`npm run preview` 启动隔离的试用浏览器。`npm run preview:check -- --free` 使用 Google 网页接口验证试读入口。
-- `npm run speech:setup` 可重建可选转写服务，需要 Git、CMake、C++ 工具链及约 547 MiB 的模型下载。`npm run speech` 仅监听 `127.0.0.1:8787`。
-- `npm run live`、`npm run live:speech` 与 `npm run preview:check` 会使用本机实际配置的端点，可能产生调用费用。前两项需要启动本机转写服务。它们不属于默认测试。
+`npm run verify` 会依次跑类型检查、单元测试和浏览器测试。环境要求和其他脚本见[开发说明](docs/development.md)，界面规则见[设计说明](docs/design.md)。
