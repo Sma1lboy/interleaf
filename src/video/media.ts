@@ -97,7 +97,9 @@ export function playerScope(video: HTMLVideoElement): ParentNode {
 export function liveCaptions(scope: ParentNode) {
   for (const selector of captionSelectors) {
     const nodes = Array.from(scope.querySelectorAll<HTMLElement>(selector)).filter(
-      (node) => node.offsetHeight > 0 && node.isConnected,
+      // YouTube announces the caption language in a caption window of its own, marked by a gear icon.
+      (node) =>
+        node.offsetHeight > 0 && node.isConnected && !node.closest(".caption-window")?.querySelector("svg"),
     )
     if (!nodes.length) continue
     const text = nodes

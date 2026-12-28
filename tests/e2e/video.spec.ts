@@ -34,6 +34,31 @@ test("YouTube, Bilibili and Netflix caption markup: update text, suppress stale 
     await h.close()
   }
 })
+test("YouTube's caption language notice is neither translated nor joined to the first line", async () => {
+  const h = await rig()
+  try {
+    await configure(await h.open(), h.host.origin + "/v1")
+    await h.goto("/watch?kind=youtube")
+    // Markup recorded on youtube.com on 2026-12-27, right after CC is switched on.
+    await h.page.locator(".ytp-caption-window-container").evaluate((box) =>
+      box.insertAdjacentHTML(
+        "afterbegin",
+        `<div class="caption-window ytp-caption-window-top" lang="zh-CN"><span class="captions-text">
+          <span class="caption-visual-line"><span class="ytp-caption-segment" id="notice">英语</span></span>
+          <span class="caption-visual-line"><span class="ytp-caption-segment">点击 <svg width="9" height="9"></svg> 查看设置</span></span>
+        </span></div>`,
+      ),
+    )
+    const p = await h.open()
+    await p.getByRole("switch", { name: "视频字幕" }).click()
+    const screen = await visible(h.page)
+    await expect.poll(screen).toContain("空气里有了春天的气息。")
+    await expect(h.page.locator("#notice")).toHaveCSS("opacity", "1")
+    expect(h.host.calls.flatMap((c) => c.texts).filter((t) => t.includes("查看设置"))).toEqual([])
+  } finally {
+    await h.close()
+  }
+})
 test("find a player in a cross-origin frame and translate there", async () => {
   const h = await rig("/embed")
   try {
