@@ -30,6 +30,7 @@
     "live:speech": "node --import tsx scripts/live-speech.ts",
     "design": "node --import tsx scripts/design-kit.ts",
     "design:shots": "node --import tsx scripts/review-shots.ts",
+    "shots:en": "node --import tsx scripts/english-shots.ts",
     "design:check": "node --import tsx scripts/design-check.ts",
     "reuse": "node --import tsx scripts/reuse.ts",
     "startup": "node --import tsx scripts/startup.ts",

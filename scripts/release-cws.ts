@@ -55,16 +55,20 @@ async function dataUri(file: string) {
   return `data:${mime};base64,${raw.toString("base64")}`
 }
 
-const imgs = {
-  floatActiveLight: await dataUri("float-active-light.webp"),
-  sampleDark: await dataUri("sample-translated.webp"),
-  mainLight: await dataUri("main-light.png"),
-  mainDark: await dataUri("main.png"),
-  optionsLight: await dataUri("options-light.webp"),
-  filmDark: await dataUri("film.webp"),
-  pdfLight: await dataUri("pdf-light.webp"),
-  inputLight: await dataUri("input-light.webp"),
-  icon128: `data:image/png;base64,${iconBuf.toString("base64")}`,
+type Lang = "zh" | "en"
+async function images(lang: Lang) {
+  const load = (file: string) => dataUri(lang === "en" ? "en/" + file : file)
+  return {
+    floatActiveLight: await load("float-active-light.webp"),
+    sampleDark: await load("sample-translated.webp"),
+    mainLight: await load("main-light.png"),
+    mainDark: await load("main.png"),
+    optionsLight: await load("options-light.webp"),
+    filmDark: await load("film.webp"),
+    pdfLight: await load("pdf-light.webp"),
+    inputLight: await load("input-light.webp"),
+    icon128: `data:image/png;base64,${iconBuf.toString("base64")}`,
+  }
 }
 
 const markSvg = `<svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
@@ -150,18 +154,26 @@ const baseCss = `
   }
 `
 
-const slides: Array<{ name: string; width: number; height: number; html: string }> = [
-  {
-    name: "01-bilingual-webpage-1280x800.png",
-    width: 1280,
-    height: 800,
-    html: `<!doctype html><html><head><meta charset="utf-8"><style>${baseCss}</style></head><body>
+interface Slide {
+  name: string
+  width: number
+  height: number
+  html: string
+}
+const makeSlides = (lang: Lang, imgs: Awaited<ReturnType<typeof images>>): Slide[] => {
+  const t = (zh: string, en: string) => (lang === "en" ? en : zh)
+  return [
+    {
+      name: "01-bilingual-webpage-1280x800.png",
+      width: 1280,
+      height: 800,
+      html: `<!doctype html><html><head><meta charset="utf-8"><style>${baseCss}</style></head><body>
       <div class="canvas">
         <div class="slab"></div>
         <div class="head">
           <div class="copy">
-            <h1>31 种语言双语对照，译文排在原文下方</h1>
-            <p>支持中、英、日、韩、法、德、西、阿拉伯语等 31 种语言互译（含 RTL 排版）· 点右侧按钮一键切换与恢复</p>
+            <h1>${t("31 种语言双语对照，译文排在原文下方", "Every paragraph, with its translation below")}</h1>
+            <p>${t("支持中、英、日、韩、法、德、西、阿拉伯语等 31 种语言互译（含 RTL 排版）· 点右侧按钮一键切换与恢复", "31 languages, right-to-left included · Click the button on the right to translate, again to restore")}</p>
           </div>
           <div class="badge">${markSvg}<span>Interleaf</span></div>
         </div>
@@ -170,12 +182,12 @@ const slides: Array<{ name: string; width: number; height: number; html: string 
         </div>
       </div>
     </body></html>`,
-  },
-  {
-    name: "02-popup-and-providers-1280x800.png",
-    width: 1280,
-    height: 800,
-    html: `<!doctype html><html><head><meta charset="utf-8"><style>${baseCss}
+    },
+    {
+      name: "02-popup-and-providers-1280x800.png",
+      width: 1280,
+      height: 800,
+      html: `<!doctype html><html><head><meta charset="utf-8"><style>${baseCss}
       .stage {
         position: relative; z-index: 2; flex: 1;
         display: grid; grid-template-columns: 310px 310px 1fr; gap: 28px;
@@ -199,39 +211,39 @@ const slides: Array<{ name: string; width: number; height: number; html: string 
         <div class="slab"></div>
         <div class="head">
           <div class="copy">
-            <h1>免密钥免费接口，或接你自己的 API</h1>
-            <p>浅色与深色自动跟随系统 · 支持 OpenAI 兼容、DeepLX、本机模型与免费接口</p>
+            <h1>${t("免密钥免费接口，或接你自己的 API", "Start free without a key, or use your own API")}</h1>
+            <p>${t("浅色与深色自动跟随系统 · 支持 OpenAI 兼容、DeepLX、本机模型与免费接口", "Works with OpenAI-compatible APIs, DeepLX, local models and free services")}</p>
           </div>
           <div class="badge">${markSvg}<span>Interleaf</span></div>
         </div>
         <div class="stage">
           <div>
             <div class="card"><img src="${imgs.mainLight}" alt=""></div>
-            <div class="cap">浅色面板 · 默认跟随系统</div>
+            <div class="cap">${t("浅色面板 · 默认跟随系统", "Light, or follow your system")}</div>
           </div>
           <div>
             <div class="card dk"><img src="${imgs.mainDark}" alt=""></div>
-            <div class="cap">深色面板 · 曜石光学层</div>
+            <div class="cap">${t("深色面板 · 曜石光学层", "Dark")}</div>
           </div>
           <div>
             <div class="card wide"><img src="${imgs.optionsLight}" alt=""></div>
-            <div class="cap">免费接口与自定义 API 随时切换，密钥只留在本机</div>
+            <div class="cap">${t("免费接口与自定义 API 随时切换，密钥只留在本机", "Switch services any time. Keys are stored in this browser.")}</div>
           </div>
         </div>
       </div>
     </body></html>`,
-  },
-  {
-    name: "03-video-subtitles-1280x800.png",
-    width: 1280,
-    height: 800,
-    html: `<!doctype html><html><head><meta charset="utf-8"><style>${baseCss}</style></head><body>
+    },
+    {
+      name: "03-video-subtitles-1280x800.png",
+      width: 1280,
+      height: 800,
+      html: `<!doctype html><html><head><meta charset="utf-8"><style>${baseCss}</style></head><body>
       <div class="canvas dark">
         <div class="slab"></div>
         <div class="head">
           <div class="copy">
-            <h1>视频双语字幕，默认关闭、按需开启</h1>
-            <p>不打扰流媒体自带字幕 · 支持字幕轨、导入 SRT / VTT 文件与标签页音频转写</p>
+            <h1>${t("视频双语字幕，默认关闭、按需开启", "Two-language captions, only when you want them")}</h1>
+            <p>${t("不打扰流媒体自带字幕 · 支持字幕轨、导入 SRT / VTT 文件与标签页音频转写", "Off by default · Reads the player’s captions, SRT and VTT files, or transcribes tab audio")}</p>
           </div>
           <div class="badge">${markSvg}<span>Interleaf</span></div>
         </div>
@@ -240,18 +252,18 @@ const slides: Array<{ name: string; width: number; height: number; html: string 
         </div>
       </div>
     </body></html>`,
-  },
-  {
-    name: "04-dual-page-pdf-1280x800.png",
-    width: 1280,
-    height: 800,
-    html: `<!doctype html><html><head><meta charset="utf-8"><style>${baseCss}</style></head><body>
+    },
+    {
+      name: "04-dual-page-pdf-1280x800.png",
+      width: 1280,
+      height: 800,
+      html: `<!doctype html><html><head><meta charset="utf-8"><style>${baseCss}</style></head><body>
       <div class="canvas">
         <div class="slab"></div>
         <div class="head">
           <div class="copy">
-            <h1>双页 PDF 对照阅读，段落连线同步</h1>
-            <p>原页在左、译文在右，滚动与缩放同步 · 悬停或点选段落用蓝宝石连线标出对应句</p>
+            <h1>${t("双页 PDF 对照阅读，段落连线同步", "The original PDF and its translation, side by side")}</h1>
+            <p>${t("原页在左、译文在右，滚动与缩放同步 · 悬停或点选段落用蓝宝石连线标出对应句", "Both pages scroll and zoom together · Point at a passage to see its match")}</p>
           </div>
           <div class="badge">${markSvg}<span>Interleaf</span></div>
         </div>
@@ -260,12 +272,12 @@ const slides: Array<{ name: string; width: number; height: number; html: string 
         </div>
       </div>
     </body></html>`,
-  },
-  {
-    name: "05-input-and-dark-mode-1280x800.png",
-    width: 1280,
-    height: 800,
-    html: `<!doctype html><html><head><meta charset="utf-8"><style>${baseCss}
+    },
+    {
+      name: "05-input-and-dark-mode-1280x800.png",
+      width: 1280,
+      height: 800,
+      html: `<!doctype html><html><head><meta charset="utf-8"><style>${baseCss}
       .split {
         position: relative; z-index: 2; flex: 1; min-height: 0;
         display: grid; grid-template-columns: 1fr 1fr; gap: 24px;
@@ -293,29 +305,29 @@ const slides: Array<{ name: string; width: number; height: number; html: string 
         <div class="slab"></div>
         <div class="head">
           <div class="copy">
-            <h1>多语言输入框连按三下空格，深浅外观同步适配</h1>
-            <p>支持任意目标语言原位替换与一键撤销 · 深色网页自动匹配深曜石视觉层</p>
+            <h1>${t("多语言输入框连按三下空格，深浅外观同步适配", "Press Space three times to translate what you typed")}</h1>
+            <p>${t("支持任意目标语言原位替换与一键撤销 · 深色网页自动匹配深曜石视觉层", "The text is replaced in place, and you can undo it · Works in light and dark")}</p>
           </div>
           <div class="badge">${markSvg}<span>Interleaf</span></div>
         </div>
         <div class="split">
           <div class="pane">
-            <div class="pane-bar">输入框原位翻译 · 完成后可撤销</div>
+            <div class="pane-bar">${t("输入框原位翻译 · 完成后可撤销", "Translate a text box in place")}</div>
             <img src="${imgs.inputLight}" alt="">
           </div>
           <div class="pane dk">
-            <div class="pane-bar">深色网页双语阅读 · 悬浮按钮自动切换深色</div>
+            <div class="pane-bar">${t("深色网页双语阅读 · 悬浮按钮自动切换深色", "Reading on a dark page")}</div>
             <img src="${imgs.sampleDark}" alt="">
           </div>
         </div>
       </div>
     </body></html>`,
-  },
-  {
-    name: "promo-small-440x280.png",
-    width: 440,
-    height: 280,
-    html: `<!doctype html><html><head><meta charset="utf-8"><style>${baseCss}
+    },
+    {
+      name: "promo-small-440x280.png",
+      width: 440,
+      height: 280,
+      html: `<!doctype html><html><head><meta charset="utf-8"><style>${baseCss}
       .promo {
         position: relative; width: 100%; height: 100%; padding: 30px 32px;
         display: flex; flex-direction: column; justify-content: space-between;
@@ -346,21 +358,21 @@ const slides: Array<{ name: string; width: number; height: number; html: string 
           <img src="${imgs.icon128}" alt="">
           <div>
             <div class="name">Interleaf</div>
-            <div class="tag">31 种语言双语阅读</div>
+            <div class="tag">${t("31 种语言双语阅读", "Read in two languages")}</div>
           </div>
         </div>
         <div class="desc">
-          <h2>多语种网页、PDF 与视频，<br>译文直接排在原文旁</h2>
-          <div class="pills"><span>31 种语言</span><span>双页 PDF</span><span>视频字幕</span><span>输入框</span></div>
+          <h2>${t("多语种网页、PDF 与视频，<br>译文直接排在原文旁", "Translations right next to the original")}</h2>
+          <div class="pills"><span>${t("31 种语言", "31 languages")}</span><span>${t("双页 PDF", "PDFs")}</span><span>${t("视频字幕", "Captions")}</span><span>${t("输入框", "Text boxes")}</span></div>
         </div>
       </div>
     </body></html>`,
-  },
-  {
-    name: "promo-marquee-1400x560.png",
-    width: 1400,
-    height: 560,
-    html: `<!doctype html><html><head><meta charset="utf-8"><style>${baseCss}
+    },
+    {
+      name: "promo-marquee-1400x560.png",
+      width: 1400,
+      height: 560,
+      html: `<!doctype html><html><head><meta charset="utf-8"><style>${baseCss}
       .marquee {
         position: relative; width: 100%; height: 100%; padding: 52px 64px;
         display: grid; grid-template-columns: 520px 1fr; gap: 48px; align-items: center;
@@ -407,14 +419,14 @@ const slides: Array<{ name: string; width: number; height: number; html: string 
         <div class="slab"></div>
         <div class="left">
           <div class="brand"><img src="${imgs.icon128}" alt=""><span>Interleaf</span></div>
-          <h1>31 种语言互译，<br>网页、PDF 与视频直接对照</h1>
-          <p>覆盖中、英、日、韩、法、德、西、俄、阿拉伯语等 31 种语言（含 RTL 排版）。支持免费接口与你自己的 API，无广告、无统计、密钥只留本机。</p>
+          <h1>${t("31 种语言互译，<br>网页、PDF 与视频直接对照", "Read webpages, PDFs and videos in two languages")}</h1>
+          <p>${t("覆盖中、英、日、韩、法、德、西、俄、阿拉伯语等 31 种语言（含 RTL 排版）。支持免费接口与你自己的 API，无广告、无统计、密钥只留本机。", "31 languages. Use a free service or your own API. No account, no ads, no analytics.")}</p>
           <div class="pills">
-            <span class="pri">31 种语言互译</span>
-            <span>网页双语</span>
-            <span>双页 PDF</span>
-            <span>视频字幕</span>
-            <span>输入框翻译</span>
+            <span class="pri">${t("31 种语言互译", "31 languages")}</span>
+            <span>${t("网页双语", "Webpages")}</span>
+            <span>${t("双页 PDF", "PDFs")}</span>
+            <span>${t("视频字幕", "Captions")}</span>
+            <span>${t("输入框翻译", "Text boxes")}</span>
           </div>
         </div>
         <div class="right">
@@ -423,8 +435,12 @@ const slides: Array<{ name: string; width: number; height: number; html: string 
         </div>
       </div>
     </body></html>`,
-  },
-]
+    },
+  ]
+}
+const slides = makeSlides("zh", await images("zh"))
+const englishSlides = makeSlides("en", await images("en")).map((s) => ({ ...s, name: "en/" + s.name }))
+await mkdir(join(outDir, "en"), { recursive: true })
 
 const browser = await chromium.launch({
   headless: true,
@@ -433,14 +449,14 @@ const browser = await chromium.launch({
 })
 try {
   const page = await browser.newPage()
-  for (const slide of slides) {
+  for (const slide of [...slides, ...englishSlides]) {
     await page.setViewportSize({ width: slide.width, height: slide.height })
     await page.setContent(slide.html, { waitUntil: "load" })
     await page.evaluate(async () => {
       await document.fonts.ready
       await Promise.all([...document.images].map((img) => img.decode()))
     })
-    const tmp = join(outDir, ".tmp-" + slide.name)
+    const tmp = join(outDir, ".tmp-" + slide.name.replace("/", "-"))
     const dest = join(outDir, slide.name)
     await page.screenshot({ path: tmp, animations: "disabled" })
     // Convert to strict 24-bit RGB PNG (no alpha channel) for Chrome Web Store upload rules.
