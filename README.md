@@ -97,3 +97,7 @@ API Key 存在浏览器本地扩展存储，只允许受信任的扩展页面和
 ## 参与开发
 
 `npm run verify` 会依次跑类型检查、单元测试和浏览器测试。环境要求和其他脚本见[开发说明](docs/development.md)，界面规则见[设计说明](docs/design.md)。
+
+## 许可证
+
+[MIT](LICENSE)。PDF 解析使用 [PDF.js](https://github.com/mozilla/pdf.js)，按 Apache 2.0 许可随扩展打包。

@@ -2,6 +2,7 @@
   "name": "rove-translate",
   "version": "0.2.0",
   "description": "A quiet bilingual reader and caption translator for your own API.",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "scripts": {
