@@ -1,26 +1,27 @@
 /* Interleaf · Optical Lens. Each colour lists light then dark, picked by color-scheme.
-   --accent fills the main action. --mark shows state: selected, focused, running. --ray is the bent line. */
+   --accent fills the main action. --on fills a switch or a chosen radio. --mark shows state: selected, focused, running. --ray is the bent line. */
 :root,
 [data-theme] {
   color-scheme: light dark;
   --ground: light-dark(#e9eef2, #07090c);
-  --paper: light-dark(#fcfdfe, #0e1216);
-  --surface: light-dark(#f7fafc, #161d24);
-  --raised: light-dark(#fff, #37434f);
-  --inset: light-dark(rgb(20 48 74 / 7%), rgb(190 220 245 / 8%));
-  --menu: light-dark(rgb(20 48 74 / 11.5%), rgb(190 220 245 / 13.5%));
-  --hover: light-dark(rgb(20 48 74 / 6%), rgb(190 220 245 / 7%));
-  --line: light-dark(rgb(16 42 66 / 11%), rgb(196 222 245 / 10%));
+  --paper: light-dark(#fff, #101214);
+  --surface: light-dark(#fafafa, #17191c);
+  --raised: light-dark(#fff, #2a2d31);
+  --inset: light-dark(rgb(17 24 32 / 4.5%), rgb(255 255 255 / 5%));
+  --menu: light-dark(rgb(17 24 32 / 7.5%), rgb(255 255 255 / 9%));
+  --hover: light-dark(rgb(17 24 32 / 4.5%), rgb(255 255 255 / 5.5%));
+  --line: light-dark(rgb(17 24 32 / 9%), rgb(255 255 255 / 8%));
   --line-active: light-dark(rgb(16 42 66 / 20%), rgb(196 222 245 / 20%));
-  --ink: light-dark(#0d1b27, #e9f0f6);
-  --muted: light-dark(#43566a, #a9b8c6);
-  --subtle: light-dark(#5a6c7e, #8b9baa);
-  --accent: light-dark(#0a5bc4, #69b4ff);
-  --accent-hover: light-dark(#084da8, #8ac5ff);
-  --on-accent: light-dark(#fff, #04182c);
+  --ink: light-dark(#15191e, #eceef0);
+  --muted: light-dark(#5b636c, #a0a6ad);
+  --subtle: light-dark(#646c75, #8b9299);
+  --accent: light-dark(#1a66cc, #2a72d4);
+  --accent-hover: light-dark(#1459b5, #2366c4);
+  --on-accent: #fff;
   --mark: light-dark(#0a55b8, #82c0ff);
   --accent-soft: light-dark(rgb(10 91 196 / 9%), rgb(105 180 255 / 13%));
   --ray: light-dark(#2b7fe0, #69b4ff);
+  --on: light-dark(#22282f, #e4e7ea);
   --success: light-dark(#157347, #62cf97);
   --success-soft: light-dark(rgb(21 115 71 / 10%), rgb(98 207 151 / 12%));
   --warning: light-dark(#805300, #e6b85c);

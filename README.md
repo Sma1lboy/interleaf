@@ -2,7 +2,10 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-![Interleaf shows webpages, PDFs and videos in two languages](docs/images/en/cover.jpg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/en/cover-dark.jpg">
+  <img alt="Interleaf shows webpages, PDFs and videos in two languages" src="docs/images/en/cover.jpg">
+</picture>
 
 When you read a foreign webpage, PDF or video, Interleaf puts the translation next to the original, so you don't have to copy text into another tab. Click the button on the right edge of the page to translate it. Click again to get the original page back. It is a Chrome extension and covers 31 languages.
 

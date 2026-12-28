@@ -21,7 +21,7 @@ body.popup {
   min-height: 230px;
 }
 .shell {
-  padding: 12px var(--pad) 0;
+  padding: 10px var(--pad) 0;
   overflow-wrap: anywhere;
 }
 button,
@@ -75,16 +75,13 @@ svg {
 .active {
   min-height: 40px;
   padding-inline: 16px;
-  border-radius: var(--radius-sm);
+  border-radius: 10px;
   font-size: var(--fs-body);
-  font-weight: 580;
+  font-weight: 550;
 }
 .primary {
   background: var(--accent);
   color: var(--on-accent);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 28%),
-    0 1px 2px light-dark(rgb(8 50 110 / 25%), rgb(0 0 0 / 40%));
 }
 .primary:hover:not(:disabled) {
   background: var(--accent-hover);
@@ -126,8 +123,8 @@ svg {
   color: var(--muted);
 }
 .icon-btn svg {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
 }
 .icon-btn:hover:not(:disabled) {
   color: var(--ink);
@@ -148,7 +145,7 @@ svg {
 .header {
   min-height: 40px;
   gap: 4px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 .header > .icon-btn:last-child {
   margin-right: -8px;
@@ -157,15 +154,19 @@ svg {
   margin-left: -10px;
 }
 .brand {
-  gap: 9px;
+  gap: 8px;
   white-space: nowrap;
   line-height: 24px;
 }
+.brand .lens {
+  width: 20px;
+  height: 20px;
+}
 .product,
 .title {
-  font-size: var(--fs-display);
-  font-weight: 620;
-  letter-spacing: -0.018em;
+  font-size: var(--fs-title);
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 .title {
   margin: 0;
@@ -269,16 +270,28 @@ textarea::placeholder {
   right: 9px;
   color: var(--subtle);
 }
+/* The two languages read as one choice, so they share one frame. */
 .pair {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr);
   align-items: center;
-  gap: 4px;
-  margin-bottom: 10px;
+  gap: 0;
+  margin-bottom: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
 }
 .pair select {
-  height: 44px;
-  border-radius: var(--radius-sm);
+  height: 40px;
+  border-radius: 9px;
+  background: none;
+  font-weight: 500;
+}
+.pair select:hover:not(:disabled) {
+  background: var(--hover);
+}
+.pair .icon-btn {
+  height: 32px;
+  color: var(--subtle);
 }
 .pair .icon-btn:active svg {
   transform: rotate(180deg);
@@ -287,10 +300,21 @@ textarea::placeholder {
 /* Main action */
 .translate-action {
   width: 100%;
-  height: 48px;
-  font-size: var(--fs-title);
-  font-weight: 600;
+  height: 42px;
+  font-size: var(--fs-body);
+  font-weight: 550;
   gap: 9px;
+}
+.translate-action.active {
+  background: none;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line-active);
+}
+.translate-action.active:hover:not(:disabled) {
+  background: var(--hover);
+}
+.translate-action.active .lens {
+  --ray: light-dark(#2b7fe0, #69b4ff);
 }
 .translate-action:disabled {
   opacity: 1;
@@ -312,9 +336,9 @@ textarea::placeholder {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  height: 42px;
-  padding: 3px;
-  border-radius: var(--radius-sm);
+  height: 34px;
+  padding: 2px;
+  border-radius: 9px;
   background: var(--inset);
 }
 .segment:has(> :nth-child(4)) {
@@ -333,20 +357,20 @@ textarea::placeholder {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 3px auto 3px 3px;
-  width: calc((100% - 6px) / var(--count));
+  inset: 2px auto 2px 2px;
+  width: calc((100% - 4px) / var(--count));
   transform: translateX(calc(var(--at) * 100%));
-  border-radius: 9px;
+  border-radius: 7px;
   background: var(--raised);
   box-shadow:
-    0 0 0 0.5px var(--rim),
-    0 1px 3px light-dark(rgb(12 36 58 / 16%), rgb(0 0 0 / 40%));
+    0 0 0 0.5px var(--line),
+    0 1px 2px light-dark(rgb(17 24 32 / 9%), rgb(0 0 0 / 30%));
 }
 .segment button {
   min-height: 0;
   padding: 0 11px;
-  border-radius: 9px;
-  font-size: var(--fs-body);
+  border-radius: 7px;
+  font-size: var(--fs-meta);
   color: var(--muted);
 }
 .segment button:hover:not(:disabled) {
@@ -355,18 +379,18 @@ textarea::placeholder {
 }
 .segment button[aria-pressed="true"] {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 550;
 }
 
 /* Rows */
 .tools {
-  padding: 10px 0 4px;
+  padding: 8px 0 2px;
 }
 .tools .segment {
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 .row {
-  min-height: 52px;
+  min-height: 46px;
   gap: 11px;
   width: 100%;
   justify-content: flex-start;
@@ -379,17 +403,27 @@ textarea::placeholder {
 .row > svg:first-child,
 .row-action > svg:first-child,
 summary > svg:first-child {
-  color: var(--muted);
+  color: var(--subtle);
+  width: 18px;
+  height: 18px;
 }
 .lines {
   flex: 1;
   min-width: 0;
   display: grid;
-  line-height: 19px;
+  line-height: 18px;
   text-align: left;
 }
 .lines > :first-child {
-  font-weight: 520;
+  font-weight: 500;
+}
+.lines .meta {
+  font-size: 12px;
+  color: var(--subtle);
+}
+/* An option that is off needs no explanation. */
+.row:has(.switch[aria-checked="false"]) #caption-source {
+  display: none;
 }
 /* The whole left side of the row opens the options, not only the words. */
 .row:has(.expander) {
@@ -438,19 +472,19 @@ summary > svg:first-child {
 .row-action > .label {
   flex: 1;
   min-width: 0;
-  font-weight: 520;
+  font-weight: 500;
 }
 .row-action > svg:last-child {
   color: var(--subtle);
 }
 .row > .row-action {
-  min-height: 52px;
+  min-height: 46px;
 }
 .full {
   width: 100%;
 }
 .switch {
-  width: 44px;
+  width: 34px;
   min-height: 32px;
   padding: 0;
   flex: none;
@@ -460,30 +494,30 @@ summary > svg:first-child {
   background: none;
 }
 .toggle {
-  width: 44px;
-  height: 26px;
+  width: 34px;
+  height: 20px;
   display: block;
   position: relative;
-  background: light-dark(rgb(16 42 66 / 50%), rgb(196 222 245 / 34%));
+  background: light-dark(rgb(17 24 32 / 48%), rgb(255 255 255 / 36%));
   border-radius: 999px;
 }
 .toggle::before {
   content: "";
   position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 20px;
-  height: 20px;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
   border-radius: 10px;
-  background: light-dark(#fff, #dfe8f0);
-  box-shadow: 0 1px 3px rgb(6 24 42 / 35%);
+  background: #fff;
 }
+/* Switches state a fact in ink. Blue is kept for the one thing to press. */
 .switch[aria-checked="true"] .toggle {
-  background: var(--accent);
+  background: var(--on);
 }
 .switch[aria-checked="true"] .toggle::before {
-  transform: translateX(18px);
-  background: light-dark(#fff, #06203a);
+  transform: translateX(14px);
+  background: light-dark(#fff, #14171a);
 }
 .cc-more {
   padding: 0 0 12px 31px;
@@ -501,7 +535,7 @@ summary > svg:first-child {
 }
 .status {
   border-top: 1px solid var(--line);
-  min-height: 44px;
+  min-height: 40px;
   gap: 8px;
   font-size: var(--fs-meta);
   color: var(--muted);
@@ -615,8 +649,8 @@ summary > svg:first-child {
   cursor: pointer;
   display: flex;
   align-items: center;
-  border-radius: var(--radius-sm);
-  min-height: 52px;
+  border-radius: 10px;
+  min-height: 48px;
   padding: 5px 12px;
   gap: 11px;
 }
@@ -624,7 +658,7 @@ summary > svg:first-child {
   background: var(--hover);
 }
 .service-option:has(:checked) {
-  background: var(--accent-soft);
+  background: var(--inset);
 }
 .service-option:has(:focus-visible) {
   outline: 2px solid var(--mark);
@@ -642,7 +676,7 @@ summary > svg:first-child {
   outline: 0;
 }
 .service-option input:checked {
-  box-shadow: inset 0 0 0 5.5px var(--accent);
+  box-shadow: inset 0 0 0 5px var(--on);
 }
 .settings-form .hint {
   margin: 4px 0 11px;
@@ -804,10 +838,10 @@ body.options .shell {
       width 0.16s;
   }
   .switch:active:not(:disabled) .toggle::before {
-    width: 23px;
+    width: 19px;
   }
   .switch[aria-checked="true"]:active .toggle::before {
-    transform: translateX(15px);
+    transform: translateX(11px);
   }
   .segment::before {
     transition: transform 0.32s var(--spring);

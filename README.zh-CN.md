@@ -2,7 +2,10 @@
 
 [English](README.md) · **简体中文**
 
-![Interleaf：网页、PDF 与视频双语对照](docs/images/cover.jpg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/cover-dark.jpg">
+  <img alt="Interleaf：网页、PDF 与视频双语对照" src="docs/images/cover.jpg">
+</picture>
 
 看外文网页、PDF 或视频时，Interleaf 把译文排在原文旁边，不用切到别的标签页复制粘贴。点一下网页右侧的按钮开始翻译，再点一下恢复原文。它是一个 Chrome 扩展，支持 31 种语言。
 
