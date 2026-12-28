@@ -163,7 +163,18 @@ export async function server(voice = false) {
     },
   }
 }
-export async function browser(size = { width: 1240, height: 820 }) {
+// Playwright's locale stops reaching chrome.i18n once the page that carried it closes, so Chinese tests save the choice.
+export async function useChinese(ctx: BrowserContext, worker: Worker) {
+  const p = await ctx.newPage()
+  await p.goto(worker.url().replace("worker.js", "settings.html"))
+  await p.evaluate(async () => {
+    const { value } = await chrome.runtime.sendMessage({ kind: "settings" })
+    const res = await chrome.runtime.sendMessage({ kind: "prefs", prefs: { ...value.prefs, locale: "zh" } })
+    if (!res.ok) throw Error(res.error)
+  })
+  await p.close()
+}
+export async function browser(size = { width: 1240, height: 820 }, locale = "zh-CN") {
   process.env.PW_CHROMIUM_ATTACH_TO_OTHER = "1"
   const path = resolve(process.env.EXTENSION_PATH || "dist")
   const ctx = await chromium.launchPersistentContext("", {
@@ -171,7 +182,7 @@ export async function browser(size = { width: 1240, height: 820 }) {
     executablePath: process.env.CFT_BIN || undefined,
     headless: true,
     viewport: null,
-    locale: "zh-CN",
+    locale,
     ignoreDefaultArgs: ["--mute-audio"],
     args: [
       "--disable-audio-output",
@@ -190,6 +201,7 @@ export async function browser(size = { width: 1240, height: 820 }) {
   })
   const worker = ctx.serviceWorkers()[0] || (await ctx.waitForEvent("serviceworker"))
   const base = worker.url().replace(/\/worker\.js$/, "")
+  if (locale === "zh-CN") await useChinese(ctx, worker)
   const page = ctx.pages()[0]
   await page.setViewportSize(size)
   return { ctx, worker, page, base, errors }
@@ -233,9 +245,9 @@ export async function configure(
   await expect(p.locator(".tools")).toBeVisible()
   await expect(p.locator(".translate-action")).toBeEnabled()
 }
-export async function rig(path = "/", voice = false) {
+export async function rig(path = "/", voice = false, locale = "zh-CN") {
   const host = await server(voice)
-  const b = await browser()
+  const b = await browser(undefined, locale)
   const { ctx, worker, page, base, errors } = b
   const open = () => popup(ctx, worker, page)
   const goto = async (path: string) => {

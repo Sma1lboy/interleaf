@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test"
 import { configure, rig, shot } from "./rig"
+import { floatControls } from "./float-controls"
 import { html } from "./sample"
 const out = '[data-rove-translate="line"]'
 test("skip form controls, code, hidden nodes and same-language text; preserve inline markup", async () => {
@@ -212,6 +213,30 @@ test("light theme, English, text translation, fallback protocol and reduced moti
     await p.getByRole("button", { name: "Translate", exact: true }).click()
     await expect(p.locator(".translation")).toHaveText("早上好。")
     expect(h.host.calls[0].path).toBe("/list")
+  } finally {
+    await h.close()
+  }
+})
+
+test("a new install speaks the browser's language until the user picks one", async () => {
+  const h = await rig("/", false, "ja-JP")
+  try {
+    let p = await h.open()
+    await expect(p.locator("html")).toHaveAttribute("lang", "en")
+    await p.getByRole("button", { name: "Free", exact: true }).click()
+    await p.getByRole("button", { name: "Save", exact: true }).click()
+    await expect(p.locator(".translate-action")).toContainText("Translate page")
+    // Saving keeps following. It does not freeze today's language.
+    expect((await h.saved()).prefs.locale).toBe("system")
+    const f = await floatControls(h.page)
+    await expect.poll(f.names).toEqual(["Translate page"])
+    await p.getByRole("button", { name: "Settings", exact: true }).click()
+    await p.getByText("Input & appearance", { exact: false }).click()
+    await expect(p.getByLabel("Language", { exact: true })).toHaveValue("system")
+    await p.getByLabel("Language", { exact: true }).selectOption("zh")
+    await p.getByRole("button", { name: "Save", exact: true }).click()
+    await expect(p.locator(".translate-action")).toContainText("翻译网页")
+    await expect.poll(f.names).toEqual(["翻译网页"])
   } finally {
     await h.close()
   }

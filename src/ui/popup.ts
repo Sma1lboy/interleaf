@@ -43,7 +43,7 @@ let shortcut = ""
 let panel: "main" | "settings" | "text" = "main"
 let ccExpanded = false
 let poll: ReturnType<typeof setTimeout> | undefined
-let tr = localize("zh")
+let tr = localize("system")
 let lifecycle = new AbortController()
 const errorBox = div("notice error")
 errorBox.role = "alert"

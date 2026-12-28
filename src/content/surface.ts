@@ -1,7 +1,7 @@
 import tokens from "../ui/tokens.css"
 import glass from "../ui/glass.css"
 import { mark, strokeIcon, tones } from "../ui/controls"
-import { localize, themeName, type Preferences } from "../core/model"
+import { isChinese, localize, themeName, type Preferences } from "../core/model"
 import { own } from "./paragraphs"
 const base = `
  :host{all:initial!important;position:fixed!important;inset:auto!important;z-index:2147483647!important;padding:0!important;margin:0!important;border:none!important;width:auto!important;height:auto!important;background:transparent!important;overflow:visible!important;pointer-events:none!important}
@@ -50,7 +50,7 @@ export class Surface {
     this.host.setAttribute(own, "ui")
     this.host.translate = false
     this.body.dataset.theme = themeName(prefs.theme)
-    this.body.lang = prefs.locale
+    this.body.lang = isChinese(prefs.locale) ? "zh-CN" : "en"
     this.body.dir = "ltr"
     this.root.append(this.body)
     const styles = new CSSStyleSheet()

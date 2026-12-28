@@ -1,4 +1,4 @@
-import { label, languages, type Locale, type Preferences, themeName } from "../core/model"
+import { isChinese, label, languages, type Locale, type Preferences, themeName } from "../core/model"
 
 const svgNS = "http://www.w3.org/2000/svg"
 const captions = "M6 4h12q3 0 3 3v10q0 3-3 3H6q-3 0-3-3V7q0-3 3-3Zm1 8h6m3 0h1M7 15.5h2m3 0h5"
@@ -135,7 +135,7 @@ export function notice(box: HTMLElement, text: string, tone: Tone = "") {
   else box.replaceChildren(tone === "busy" ? span("spinner") : strokeIcon(tones[tone], 18), span("", text))
 }
 export function applyTheme(prefs: Preferences) {
-  document.documentElement.lang = prefs.locale === "zh" ? "zh-CN" : "en"
+  document.documentElement.lang = isChinese(prefs.locale) ? "zh-CN" : "en"
   document.documentElement.dataset.theme = themeName(prefs.theme)
 }
 export function toggle(label: string, checked: boolean, onClick: () => void) {
@@ -159,8 +159,8 @@ export function pick(value: string, options: Choice[], label: string, onChange?:
 export function langOptions(locale: Locale, auto: boolean): Choice[] {
   const ids = Object.keys(languages) as Array<keyof typeof languages>
   const options: Choice[] = ids.map((id) => {
-    if (locale === "en" && id === "zh-CN") return [id, "Chinese (CN)"]
-    if (locale === "en" && id === "zh-TW") return [id, "Chinese (TW)"]
+    if (!isChinese(locale) && id === "zh-CN") return [id, "Chinese (CN)"]
+    if (!isChinese(locale) && id === "zh-TW") return [id, "Chinese (TW)"]
     return [id, label(id, locale)]
   })
   if (auto) options.unshift(["auto", label("auto", locale)])

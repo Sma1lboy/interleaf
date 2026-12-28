@@ -1,4 +1,4 @@
-import type { Locale } from "./model"
+import { isChinese, type Locale } from "./model"
 const surfaceErrors = {
   noVideo: ["没找到播放器，请先播放视频。", "Start a video first."],
   noAccess: ["此页无法注入脚本，请打开普通网页。", "Open a regular web page to translate it."],
@@ -9,7 +9,7 @@ const surfaceErrors = {
 export function explainSurfaceError(error: unknown, locale: Locale) {
   const name = error instanceof Error ? error.message : "unknown"
   const key = Object.hasOwn(surfaceErrors, name) ? (name as keyof typeof surfaceErrors) : "unknown"
-  return surfaceErrors[key][locale === "zh" ? 0 : 1]
+  return surfaceErrors[key][isChinese(locale) ? 0 : 1]
 }
 const detailErrors = {
   config: ["请先选择免费接口或保存自己的 API。", "Choose a free service or save your own API first."],
@@ -65,8 +65,8 @@ export function codeOf(err: unknown): Fault {
 export function fail(code: Fault): never {
   throw new Error(code)
 }
-export function explain(error: unknown, locale: Locale = "zh") {
-  return messages[codeOf(error)][locale === "zh" ? 0 : 1]
+export function explain(error: unknown, locale: Locale = "system") {
+  return messages[codeOf(error)][isChinese(locale) ? 0 : 1]
 }
 export function httpFault(status: number): Fault {
   if (status === 401 || status === 403) return "auth"

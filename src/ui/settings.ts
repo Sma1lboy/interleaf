@@ -15,6 +15,7 @@ import {
   localize,
   label,
   type Language,
+  type Locale,
   type Endpoint,
   type Preferences,
   type Protocol,
@@ -46,13 +47,7 @@ type SettingsInput = {
   complete: (s: Settings) => void
   speech?: boolean
 }
-function field(
-  label: string,
-  value: string,
-  placeholder: string,
-  secret = false,
-  locale: "en" | "zh" = "zh",
-) {
+function field(label: string, value: string, placeholder: string, secret = false, locale: Locale = "system") {
   const tr = localize(locale)
   const control = el("input", "field")
   control.id = crypto.randomUUID()
@@ -382,6 +377,7 @@ export function showSettings({ container, info, back, complete, speech = false }
       ["system", tr("跟随系统", "System")],
     ]),
     selectRow(tr("界面语言", "Language"), "locale", [
+      ["system", tr("跟随浏览器", "Browser")],
       ["zh", "简体中文"],
       ["en", "English"],
     ]),

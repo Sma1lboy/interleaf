@@ -20,7 +20,7 @@ npm run release:cws
 ## 1. 商店商品详情（Store Listing）
 
 - **类别 / Category**：工作效率（Productivity）
-- **语言 / Languages**：`zh_CN`（默认）+ `zh_TW` + `en` + `ja` + `ko`（manifest 已内置 5 套 `_locales`，扩展内支持 31 种语言互译）
+- **语言 / Languages**：`en`（默认）+ `zh_CN` + `zh_TW` + `ja` + `ko`（扩展界面跟随浏览器：中文浏览器显示中文，其他显示英文。manifest 已内置 5 套 `_locales`，扩展内支持 31 种语言互译）
 - **官网 / Homepage URL**：`https://github.com/Sma1lboy/interleaf`
 - **支持页 / Support URL**：`https://github.com/Sma1lboy/interleaf/issues`
 - **隐私政策链接 / Privacy Policy URL**：`https://github.com/Sma1lboy/interleaf/blob/main/docs/privacy.md`（推送到公开仓库 `main` 分支后即可直接访问）

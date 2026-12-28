@@ -1,6 +1,6 @@
 import { send } from "../core/bridge"
 import type { FloatConfig, FloatActivity, FloatIntent } from "../core/float"
-import { localize, themeName, type PublicSettings } from "../core/model"
+import { isChinese, localize, themeName, type PublicSettings } from "../core/model"
 import { explainSurfaceError } from "../core/errors"
 import { compactPaths, div, el, mark, span, strokeIcon } from "../ui/controls"
 import tokens from "../ui/tokens.css"
@@ -303,7 +303,7 @@ function install() {
       render(c: FloatConfig, a: FloatActivity) {
         if (!host.isConnected) document.documentElement.append(host)
         tr = localize(c.locale)
-        rail.lang = c.locale === "zh" ? "zh-CN" : "en"
+        rail.lang = isChinese(c.locale) ? "zh-CN" : "en"
         rail.dataset.theme = themeName(c.theme)
         if (!dragging) position(c.position)
         rail.toggleAttribute("data-video", !!a.captions)

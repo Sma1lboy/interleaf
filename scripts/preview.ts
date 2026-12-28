@@ -3,6 +3,7 @@ import { resolve } from "node:path"
 import { existsSync } from "node:fs"
 import { execFileSync } from "node:child_process"
 import { openSamples } from "../demo/server"
+import { useChinese } from "../tests/e2e/rig"
 
 const check = process.argv.includes("--check")
 if (check) process.env.PW_CHROMIUM_ATTACH_TO_OTHER = "1"
@@ -49,6 +50,7 @@ try {
   process.once("SIGHUP", stop)
   const worker =
     browser.serviceWorkers()[0] || (await browser.waitForEvent("serviceworker", { timeout: 12000 }))
+  await useChinese(browser, worker)
   const id = new URL(worker.url()).hostname
   const tab = browser.pages()[0]
   let opening = false

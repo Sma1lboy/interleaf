@@ -6,7 +6,7 @@
 
 可以直接用 Google、MyMemory 等免费接口，也可以填你自己的 API。没有账号、会员、广告和统计。翻译请求从你的浏览器直接发给你选的服务，不经过我们的服务器。
 
-**English:** Interleaf is a Chrome extension that puts translations next to the original text on webpages, PDFs and video captions, and translates what you type when you press Space three times. It covers 31 languages. Use a free endpoint without a key, or your own API. No account, ads or analytics. The interface is available in Chinese and English.
+**English:** Interleaf is a Chrome extension that puts translations next to the original text on webpages, PDFs and video captions, and translates what you type when you press Space three times. It covers 31 languages. Use a free endpoint without a key, or your own API. No account, ads or analytics. The interface follows your browser's language: Chinese for Chinese browsers, English for all others. You can change it in Settings.
 
 [隐私政策 / Privacy](docs/privacy.md) · [数据发往哪里](docs/data.md) · [测试记录](docs/verification.md) · [反馈问题](https://github.com/Sma1lboy/interleaf/issues)
 

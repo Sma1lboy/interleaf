@@ -147,9 +147,10 @@ function updateMenus(locale: Locale) {
     })
   })
 }
-chrome.runtime.onInstalled.addListener(() => {
-  void settings().then((info) => updateMenus(info.prefs.locale))
-})
+const refreshMenus = () => void settings().then((info) => updateMenus(info.prefs.locale))
+chrome.runtime.onInstalled.addListener(refreshMenus)
+// Menu titles outlive the browser session, and its language can change between sessions.
+chrome.runtime.onStartup.addListener(refreshMenus)
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (tab?.id == null) return
   const value =

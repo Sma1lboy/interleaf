@@ -1,5 +1,5 @@
 import { chromium, expect } from "@playwright/test"
-import { configure, server, popup, shot } from "../tests/e2e/rig"
+import { configure, server, popup, shot, useChinese } from "../tests/e2e/rig"
 import { resolve } from "node:path"
 import { mkdirSync, writeFileSync } from "node:fs"
 process.env.PW_CHROMIUM_ATTACH_TO_OTHER = "1"
@@ -34,6 +34,8 @@ try {
       const page = ctx.pages()[0]
       await page.goto(host.origin)
       const worker = ctx.serviceWorkers()[0] || (await ctx.waitForEvent("serviceworker"))
+      await useChinese(ctx, worker)
+      await page.bringToFront()
       const p = await popup(ctx, worker, page)
       await configure(p, host.origin + "/v1")
       await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))

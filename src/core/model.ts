@@ -37,7 +37,13 @@ export type Language = keyof typeof languages
 export type Source = Language | "auto"
 export type Theme = "dark" | "light" | "system"
 export type Display = "dual" | "translated"
-export type Locale = "zh" | "en"
+export type Locale = "system" | "zh" | "en"
+// "system" follows the browser's own language: Chinese for any Chinese browser, English for every other.
+export function isChinese(locale: Locale) {
+  return locale === "system"
+    ? /^zh\b/i.test(globalThis.chrome?.i18n?.getUILanguage() ?? "zh")
+    : locale === "zh"
+}
 export type Purpose = "page" | "input" | "selection" | "pdf" | "caption" | "text"
 export type Protocol = "chat" | "list" | "deeplx" | FreeSource
 export interface Pair {
@@ -92,7 +98,7 @@ export const defaults: Settings = {
     revision: 0,
     from: "auto",
     to: "zh-CN",
-    locale: "zh",
+    locale: "system",
     theme: "system",
     display: "dual",
     input: true,
@@ -127,7 +133,7 @@ export function validPrefs(p: Preferences) {
     validPair(p) &&
     ["system", "light", "dark"].includes(p.theme) &&
     ["dual", "translated"].includes(p.display) &&
-    ["en", "zh"].includes(p.locale) &&
+    ["system", "en", "zh"].includes(p.locale) &&
     typeof p.input === "boolean" &&
     typeof p.floating === "boolean" &&
     Number.isSafeInteger(p.revision) &&
@@ -137,16 +143,17 @@ export function validPrefs(p: Preferences) {
 }
 export function label(lang: Source, locale: Locale) {
   return lang === "auto"
-    ? locale === "zh"
+    ? isChinese(locale)
       ? "自动检测"
       : "Detect"
-    : languages[lang][locale === "zh" ? 0 : 1]
+    : languages[lang][isChinese(locale) ? 0 : 1]
 }
 export function themeName(theme: Theme) {
   return theme === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : theme
 }
 export function localize(locale: Locale) {
-  return (zh: string, en: string) => (locale === "zh" ? zh : en)
+  const chinese = isChinese(locale)
+  return (zh: string, en: string) => (chinese ? zh : en)
 }
 export interface Status {
   page: boolean

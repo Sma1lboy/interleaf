@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { readable, inputPair, pieces, scriptOf } from "../../src/core/language"
-import { defaults, validPair, validPrefs } from "../../src/core/model"
+import { defaults, isChinese, localize, validPair, validPrefs } from "../../src/core/model"
 test("input language reverses naturally, with manual override", () => {
   assert.equal(inputPair("你好，世界", defaults.prefs).to, "en")
   assert.equal(inputPair("Hello world", defaults.prefs).to, "zh-CN")
@@ -60,5 +60,27 @@ test("smart direction respects Chinese surrounding English model names, paths, n
     "これは日本語の API です。",
   ]) {
     assert.equal(inputPair(text, defaults.prefs).to, "zh-CN", text)
+  }
+})
+
+test("the interface follows the browser: Chinese for Chinese browsers, English for the rest", () => {
+  const scope = globalThis as { chrome?: unknown }
+  const old = scope.chrome
+  try {
+    for (const [ui, chinese] of [
+      ["zh-CN", true],
+      ["zh-TW", true],
+      ["zh", true],
+      ["en-US", false],
+      ["ja", false],
+      ["fr", false],
+    ] as const) {
+      scope.chrome = { i18n: { getUILanguage: () => ui } }
+      assert.equal(isChinese(defaults.prefs.locale), chinese, ui)
+      assert.equal(localize("zh")("中", "en"), "中")
+      assert.equal(localize("en")("中", "en"), "en")
+    }
+  } finally {
+    scope.chrome = old
   }
 })
