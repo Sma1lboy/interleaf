@@ -10,6 +10,7 @@ import { isTarget } from "../src/core/language"
 import { localService, type Endpoint, type Language } from "../src/core/model"
 import { SpeechFrames } from "../src/video/audio"
 import { Listener, Reel } from "../src/video/speech"
+import { stops } from "../src/video/youtube"
 
 const flags = process.argv.slice(2).filter((a) => a.startsWith("--"))
 const [tag = "latest", ...only] = process.argv.slice(2).filter((a) => !a.startsWith("--"))
@@ -92,7 +93,7 @@ function samples(file: string) {
 
 // Words for spaced scripts, one character each for Chinese and Japanese.
 type Token = { text: string; after: string; end?: number }
-const piece = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]|[\p{L}\p{N}]+(?:['’][\p{L}]+)*/gu
+const piece = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]|[\p{L}\p{M}\p{N}]+(?:['’][\p{L}]+)*/gu
 function tokens(text: string): Token[] {
   const out: Token[] = []
   let last = 0
@@ -138,7 +139,7 @@ function align(a: Token[], b: Token[]) {
   }
   return { to, wrong, extra, lost }
 }
-const stop = /[.!?…。！？]/
+const stop = new RegExp(`[.!?…${stops}]`)
 const comma = /[,;:，、；：—–]/
 const pick = (values: number[], q: number) =>
   values.length
@@ -223,7 +224,7 @@ async function play(name: string, make: (rig: Rig) => Pipe) {
     .transcription.map((t: { text: string }) => t.text)
     .join("")
   const truth = tokens(clip.text ?? offline)
-  const marked = [clip.text, offline].find((t) => t && (t.match(/[.!?。！？]/g)?.length ?? 0) > 2)
+  const marked = [clip.text, offline].find((t) => t && (t.match(new RegExp(stop, "g"))?.length ?? 0) > 2)
   const marks = marked ? tokens(marked) : truth
   const said = rows.flatMap((r, line) => tokens(r.source).map((t) => ({ ...t, line })))
   const score = align(said, truth)

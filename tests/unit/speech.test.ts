@@ -12,6 +12,13 @@ test("recognised text is broken into sentences, with short ones kept beside a ne
     "他去年搬到了东京。",
     "一句日语都不会说！你觉得呢？",
   ])
+  // Hindi, Arabic and Urdu end a sentence with marks of their own.
+  assert.deepEqual(sentences("आज हम नदी के किनारे चलेंगे और पुरानी चक्की देखेंगे। इसके बाद हम सब लोग घर वापस जाएंगे।"), [
+    "आज हम नदी के किनारे चलेंगे और पुरानी चक्की देखेंगे।",
+    "इसके बाद हम सब लोग घर वापस जाएंगे।",
+  ])
+  assert.equal(sentences("هل تعرف أين تقع المدينة القديمة اليوم؟ نعم أعرف الطريق إليها جيدا").length, 2)
+  assert.equal(sentences("یہ پہلا جملہ ہے جو کافی لمبا ہے۔ یہ دوسرا جملہ ہے جو بھی لمبا ہے۔").length, 2)
   // Trailing off is not the end of a sentence.
   assert.deepEqual(sentences("There's some incredible... footage of them. Next one here."), [
     "There's some incredible... footage of them.",
@@ -123,6 +130,39 @@ test("an open sentence is shown after a moment if nothing follows", async () => 
   assert.equal(r.calls.length, 3)
   assert.equal(r.lines.filter((line) => line[2] === undefined).length, 2)
 })
+test("stopping while a request is out ends quietly, and a Hindi sentence cut in mid-speech is shown", async () => {
+  const hung = new Listener({
+    transcribe: (_wav, _hints, signal) =>
+      new Promise((_, no) => signal.addEventListener("abort", () => no(new Error("canceled")))),
+    translate: async (text) => text,
+    line() {},
+    mood() {},
+    end: () => assert.fail("a stopped session reports nothing"),
+    after: () => () => {},
+  })
+  hung.hear(phrase(3))
+  await new Promise((done) => setTimeout(done, 5))
+  // This used to call itself until the stack ran out.
+  hung.stop()
+  await new Promise((done) => setTimeout(done, 20))
+  const r = rig(["आज हम नदी के किनारे चलेंगे और पुरानी चक्की देखेंगे। इसके बाद हम"])
+  r.listener.hear(phrase(5, false))
+  await r.settle()
+  assert.equal(r.lines[0][1], "आज हम नदी के किनारे चलेंगे और पुरानी चक्की देखेंगे।")
+})
+test("a service that answers the extra fields with a server error is asked the plain way too", async () => {
+  const r = rig([new Error("server"), "First line.", "Second line."])
+  r.listener.hear(phrase(2))
+  await r.settle()
+  r.listener.hear(phrase(2))
+  await r.settle()
+  assert.deepEqual(
+    r.calls.map((c) => !!c.hints),
+    [true, false, false],
+  )
+  assert.equal(r.ended(), "")
+  assert.ok(!r.moods.includes("retry"))
+})
 test("a service that refuses the extra fields is asked again the plain way, and from then on", async () => {
   const r = rig([new Error("params"), "First line.", "Second line."])
   r.listener.hear(phrase(2))
@@ -135,15 +175,26 @@ test("a service that refuses the extra fields is asked again the plain way, and 
   assert.deepEqual([...new Set(r.lines.map((l) => l[1]))], ["First line.", "Second line."])
   assert.equal(r.ended(), "")
 })
-test("one failed request is asked again with the same sound, two in a row or a refused key end the session", async () => {
-  const r = rig([new Error("server"), "Back again.", new Error("timeout"), new Error("timeout")])
+test("a failed request is asked again with the same sound, two failures in a row or a refused key end the session", async () => {
+  // The first failure is taken for a service that dislikes the extra fields, and asked again without them.
+  const r = rig([
+    new Error("server"),
+    "Back again.",
+    new Error("timeout"),
+    "And here we are again.",
+    new Error("timeout"),
+    new Error("timeout"),
+  ])
   r.listener.hear(phrase(2))
   await r.settle()
-  assert.ok(r.moods.includes("retry"))
   assert.equal(r.lines[0][1], "Back again.")
+  r.listener.hear(phrase(3))
+  await r.settle()
+  assert.ok(r.moods.includes("retry"))
+  assert.equal(r.lines.at(-1)![1], "And here we are again.")
   assert.deepEqual(
     r.calls.map((c) => c.seconds),
-    [2, 2],
+    [2, 2, 3, 3],
   )
   assert.equal(r.ended(), "")
   r.listener.hear(phrase(2))

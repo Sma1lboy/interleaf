@@ -2,15 +2,15 @@ import { codeOf } from "../core/errors"
 import type { Mood } from "../core/model"
 import { toWav, type Phrase } from "./audio"
 import { cleanCue } from "./timeline"
-import { comma, measure, unspaced, WIDEST } from "./youtube"
+import { comma, measure, stops, unspaced, WIDEST } from "./youtube"
 
 // A video with no captions: the sound arrives a phrase at a time, and each phrase is recognised once.
 // A phrase can stop in the middle of a sentence, so the words wait here until the sentence is whole.
 
 // A full stop ends a sentence only before a space: "3.5" and "example.com" stay whole.
 // Three dots are someone trailing off, and the sentence goes on.
-const ending = /(?:[!?]+|(?<!\.)\.(?!\.))["'”’»)\]]*(?=\s)|[。！？]+[”’」』）]*/gu
-const ended = /(?:[!?。！？]|(?<!\.)\.)["'”’»)\]」』）]*$/
+const ending = new RegExp(`(?:[!?]+|(?<!\\.)\\.(?!\\.))["'”’»)\\]]*(?=\\s)|[${stops}]+[”’」』）]*`, "gu")
+const ended = new RegExp(`(?:[!?${stops}]|(?<!\\.)\\.)["'”’»)\\]」』）]*$`)
 // A line that stops on one of these stops in the middle of a thought.
 const dangling =
   /\b(?:the|an?|of|to|in|on|for|from|with|at|by|and|or|but|that|what|this|these|those|is|are|was|were|our|their|his|her|its|my|your|like)$/i
@@ -88,7 +88,7 @@ const openings: [RegExp, string][] = [
   [/^(?:zh|chinese|mandarin)/, "以下是普通话的句子，带有标点符号。"],
   [/^(?:ja|japanese)/, "以下は、句読点のついた日本語の文章です。"],
 ]
-const word = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]|[\p{L}\p{N}]+/gu
+const word = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]|[\p{L}\p{M}\p{N}]+/gu
 // Sound that is heard a second time starts a little early, and comes back with words that were already shown.
 // The new words begin where the unfinished sentence began, or else after a repeat of the end of the last line.
 function fresh(text: string, open: string, before: string) {
@@ -230,7 +230,8 @@ export class Listener {
     } finally {
       this.busy = false
     }
-    if (signal.aborted) return void this.run()
+    // After a jump in the video there is a new signal, and maybe new phrases. After stop() there is neither.
+    if (signal.aborted) return void (signal !== this.work.signal && this.run())
     this.rest(10)
     // A sentence was left open and nothing followed.
     if (this.held || this.tail) this.pause(this.talking ? 7 : this.tail ? 5 : 2.5)
@@ -312,10 +313,13 @@ export class Listener {
         signal,
       )
     } catch (error) {
-      // Not every service knows the extra fields. Ask again the plain way, and keep to it.
-      if (codeOf(error) !== "params" || signal.aborted) throw error
+      // Not every service knows the extra fields, and some say so with a 500 or an answer nobody can read.
+      // Ask again the plain way, and keep to it if that works.
+      const code = codeOf(error)
+      if (signal.aborted || (code !== "params" && refused.includes(code))) throw error
+      const heard = await this.io.transcribe(wav, undefined, signal)
       this.plain = true
-      return this.io.transcribe(wav, undefined, signal)
+      return heard
     }
   }
   private flush() {

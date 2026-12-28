@@ -61,7 +61,9 @@ export function captionLines(data: { events?: Event[] }, spoken: boolean): Line[
 const PAUSE = 1.5
 const LONGEST = 7
 export const WIDEST = 84
-const stop = /[.!?…。！？।॥؟۔]["'”’»)\]」』]*$/
+// These end a sentence wherever they stand. A Latin full stop does so only before a space.
+export const stops = "。！？।॥؟۔"
+const stop = new RegExp(`[.!?…${stops}]["'”’»)\\]」』]*$`)
 export const comma = /[,;:，、；：،]$/
 export const unspaced =
   /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}，。！？、；：]/u
