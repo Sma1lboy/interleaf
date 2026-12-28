@@ -410,6 +410,85 @@ test("YouTube's control bar gets a captions switch that survives full screen", a
     await h.close(false)
   }
 })
+test("YouTube's automatic captions are shown a sentence at a time, ahead of the words on screen", async () => {
+  const h = await rig("/")
+  try {
+    const seg = (utf8: string, tOffsetMs = 0) => ({ utf8, tOffsetMs })
+    const events = [
+      { tStartMs: 0, dDurationMs: 3000, segs: [seg("The river"), seg(" moves", 300)] },
+      { tStartMs: 900, dDurationMs: 100, aAppend: 1, segs: [seg("\n")] },
+      { tStartMs: 1000, dDurationMs: 3000, segs: [seg("the old mill."), seg(" It never", 1000)] },
+      { tStartMs: 2500, dDurationMs: 3000, segs: [seg("stops at night.")] },
+      ...Array.from({ length: 30 }, (_, i) => ({
+        tStartMs: 60000 + i * 4000,
+        dDurationMs: 3000,
+        segs: [seg(`Much later the boat reaches town number ${i}.`)],
+      })),
+    ]
+    const asked: string[] = []
+    let broken = false
+    await h.ctx.route("https://www.youtube.com/**", (route) => {
+      const url = route.request().url()
+      if (url.includes("/api/timedtext")) {
+        asked.push(url)
+        return route.fulfill(broken ? { body: "" } : { json: { events } })
+      }
+      return route.fulfill({
+        contentType: "text/html",
+        body: `<!doctype html><div id="movie_player" class="html5-video-player" style="position:relative;width:900px;height:500px;background:#333"><video src="${h.host.origin}/movie.webm" style="width:900px;height:500px"></video>
+          <div class="ytp-caption-window-container"><span class="ytp-caption-segment">The</span></div>
+          <div class="ytp-right-controls" style="position:absolute;bottom:0;right:0;display:flex;height:40px"><button class="ytp-subtitles-button" aria-pressed="true">CC</button></div></div>
+          <script>fetch("/api/timedtext?v=" + new URLSearchParams(location.search).get("v") + "&kind=asr&lang=en&fmt=json3&tlang=fr&pot=x")</script>`,
+      })
+    })
+    await configure(await h.open(), h.host.origin + "/v1")
+    h.host.state.custom = (s) => "译:" + s
+    await h.page.goto("https://www.youtube.com/watch?v=one")
+    await h.page.bringToFront()
+    const bar = h.page.locator("[data-rove-translate=bar]")
+    const seek = (t: number) =>
+      h.page.locator("video").evaluate((v: HTMLVideoElement, t) => void (v.currentTime = t), t)
+    const screen = await visible(h.page)
+    await bar.click()
+    await expect.poll(screen).toContain("译:The river moves the old mill.")
+    expect(new URL(asked.at(-1)!).searchParams.has("tlang")).toBe(false)
+    // The next sentence is asked for before it is spoken, and no half sentence is ever sent.
+    const sent = () => h.host.calls.flatMap((c) => c.texts)
+    await expect.poll(sent).toContain("It never stops at night.")
+    expect(sent()).not.toContain("The")
+    // The rest of the film follows without playing it, eight lines to a request and each line once.
+    await expect
+      .poll(() => sent().filter((s) => s.startsWith("Much later")).length, { timeout: 25000 })
+      .toBe(30)
+    expect(new Set(sent()).size).toBe(sent().length)
+    expect(h.host.calls.length).toBeLessThan(10)
+    await seek(2.2)
+    await expect.poll(screen).toContain("译:It never stops at night.")
+    expect(await screen()).not.toContain("old mill")
+    // YouTube resets a row's style when it scrolls up. The row must not come back under our caption.
+    const native = h.page.locator(".ytp-caption-segment")
+    await native.evaluate((n) => {
+      n.setAttribute("style", "color: white")
+      n.textContent += " river"
+    })
+    await expect(native).toHaveCSS("opacity", "0", { timeout: 500 })
+    // An ad has its own clock, and CC off means no captions.
+    const player = h.page.locator("#movie_player")
+    await player.evaluate((n) => n.classList.add("ad-showing"))
+    await expect.poll(screen).not.toContain("译:")
+    await player.evaluate((n) => n.classList.remove("ad-showing"))
+    await expect.poll(screen).toContain("译:It never")
+    await h.page.locator(".ytp-subtitles-button").evaluate((n) => n.setAttribute("aria-pressed", "false"))
+    await expect.poll(screen).not.toContain("译:")
+    // Without a usable file the words on screen are translated, as on other sites.
+    broken = true
+    await h.page.goto("https://www.youtube.com/watch?v=two")
+    await bar.click()
+    await expect.poll(screen).toContain("译:The")
+  } finally {
+    await h.close(false)
+  }
+})
 test("a rolling DOM caption settles before submission, even when many words arrive together", async () => {
   const h = await rig("/watch?kind=youtube")
   try {

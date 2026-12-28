@@ -2,9 +2,18 @@ import { send, translateText } from "../core/bridge"
 import { codeOf, fail } from "../core/errors"
 import { isTarget, readable } from "../core/language"
 import type { Line, Preferences, Status } from "../core/model"
-import { liveCaptions, Mask, playerScope, preferredTrack, primaryVideo, trackWindow } from "./media"
+import {
+  liveCaptions,
+  Mask,
+  playerScope,
+  preferredTrack,
+  primaryVideo,
+  trackLines,
+  trackWindow,
+} from "./media"
 import { SubtitleOverlay } from "./overlay"
 import { Timeline } from "./timeline"
+import { captionRequest, fetchCaptions, watchesCaptions } from "./youtube"
 
 const pageURL = () => location.href.split("#")[0]
 
@@ -27,6 +36,8 @@ export class Captions {
   private track?: TextTrack
   private savedMode?: TextTrackMode
   private timeline?: Timeline
+  // The whole caption file of a YouTube video, once the player has asked for one.
+  private script: { key: string; lines?: Line[]; busy?: boolean; waited?: boolean } = { key: "" }
   private pendingDOM?: ReturnType<typeof setTimeout>
   private pendingFrom = 0
   private overlay?: SubtitleOverlay
@@ -42,6 +53,8 @@ export class Captions {
   private dom?: MutationObserver
   private domRoot?: ParentNode
   private delay?: ReturnType<typeof setTimeout>
+  private aheadBusy = false
+  private aheadAfter = 0
   private prefetch?: ReturnType<typeof setTimeout>
   private audioTimer?: ReturnType<typeof setTimeout>
   private update: ReturnType<typeof setInterval>
@@ -185,7 +198,7 @@ export class Captions {
   private cueChanged = () => {
     if (this.options.lines || this.audio) return
     if (!this.track?.cues?.length) {
-      if (this.source === "track") {
+      if (this.source === "track" && !this.timeline) {
         this.clear()
         this.source = "none"
       }
@@ -228,10 +241,52 @@ export class Captions {
     }
     this.readDOM()
   }
+  // True when the caption file, and not the words on screen, decides what is shown.
+  private readScript(speaking: boolean) {
+    const live = this.video?.duration === Infinity || !!this.domRoot?.querySelector(".ytp-live")
+    const request = live ? undefined : captionRequest()
+    if ((request?.key ?? "") !== this.script.key) {
+      const script: typeof this.script = (this.script = { key: request?.key ?? "", busy: !!request })
+      if (this.timeline) {
+        this.timeline = undefined
+        this.source = "none"
+        this.clear()
+      }
+      if (request)
+        void fetchCaptions(request.url, this.abort.signal)
+          .then((lines) => {
+            script.lines = lines
+          })
+          .catch(() => {}) // The words on screen still work.
+          .then(() => {
+            script.busy = false
+            if (!this.abort.signal.aborted) this.readDOM()
+          })
+    }
+    // The first words can be on screen a moment before the browser reports the request behind them.
+    if (speaking && !live && !request && watchesCaptions() && !this.script.waited) {
+      const { script } = this
+      script.waited = script.busy = true
+      setTimeout(() => {
+        script.busy = false
+        if (!this.abort.signal.aborted) this.readDOM()
+      }, 600)
+    }
+    if (this.script.lines?.length && !this.timeline) {
+      this.clearPendingDOM()
+      this.timeline = new Timeline(this.script.lines)
+      this.source = "track"
+    }
+    return !!this.script.busy || !!this.timeline
+  }
   private readDOM() {
-    if (!this.dom || !this.domRoot || this.timeline || this.audio) return
+    if (!this.dom || !this.domRoot || this.audio) return
     const { nodes, text } = liveCaptions(this.domRoot)
     this.hide.apply(nodes)
+    if (this.readScript(!!text)) {
+      this.tick()
+      return
+    }
     if (text) this.source = "dom"
     else if (this.source !== "dom") this.source = "none"
     if (this.current === text) {
@@ -260,6 +315,13 @@ export class Captions {
   private window() {
     if (!this.video || this.audio || this.abort.signal.aborted) return
     const t = this.video.currentTime
+    if (this.timeline && !this.options.lines) {
+      // The file knows nothing about YouTube's ads, or about a viewer who turned CC off.
+      const off =
+        this.video.closest(".ad-showing") ||
+        this.domRoot?.querySelector(".ytp-subtitles-button[aria-pressed=false]")
+      return off ? { current: [], next: [] } : this.timeline.window(t)
+    }
     if (this.timeline) {
       // An ad borrows the player and is shorter than the film, so its clock means nothing to the file.
       const { duration } = this.video
@@ -282,6 +344,32 @@ export class Captions {
         if (current) for (const row of current.next) void this.translate(row.text)
       }, 95)
     }
+    if (view.next.length) void this.translateAhead()
+  }
+  // The words are all known in advance, so translate from here to the end, a few lines at a time.
+  private async translateAhead() {
+    if (this.aheadBusy || performance.now() < this.aheadAfter) return
+    this.aheadBusy = true
+    const { timeline, track } = this
+    while (!this.abort.signal.aborted && timeline === this.timeline && track === this.track) {
+      const now = this.video?.currentTime ?? 0
+      const rows = new Set<string>()
+      for (const { end, text } of timeline?.lines ?? trackLines(track)) {
+        if (end <= now || this.cache.has(text) || this.inFlight.has(text)) continue
+        if ((this.failures.get(text) ?? 0) > Date.now()) continue
+        rows.add(text)
+        if (rows.size === 8) break
+      }
+      if (rows.size) await Promise.all([...rows].map((text) => this.translate(text)))
+      // Nothing left, or the service refused. Look again later instead of going down the whole list.
+      if (!rows.size || this.error) {
+        this.aheadAfter = performance.now() + (this.error ? 15000 : 2000)
+        break
+      }
+      // An hour of speech is over a hundred requests. Free services refuse a burst of them.
+      await new Promise((done) => setTimeout(done, 3000))
+    }
+    this.aheadBusy = false
   }
   private clear = () => {
     this.current = ""
@@ -330,7 +418,8 @@ export class Captions {
       this.cache.set(text, value)
       this.failures.delete(text)
       this.error = undefined
-      if (this.cache.size > 900) this.cache.delete(this.cache.keys().next().value!)
+      const room = 900 + (this.timeline?.lines.length ?? this.track?.cues?.length ?? 0)
+      if (this.cache.size > room) this.cache.delete(this.cache.keys().next().value!)
       if (this.source === "dom" && serial > this.carry.serial && continues(text, this.current))
         this.carry = { source: text, target: value, serial }
       if (this.active.includes(text) || this.carry.serial === serial) this.paint()

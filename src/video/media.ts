@@ -123,6 +123,12 @@ export function preferredTrack(video: HTMLVideoElement, locale: string) {
     valid.find((t) => t.mode === "showing") || requested || valid.find((t) => t.mode === "hidden") || valid[0]
   )
 }
+export function* trackLines(track?: TextTrack): Generator<Line> {
+  for (const cue of (track?.cues ?? []) as Iterable<VTTCue>) {
+    const text = typeof cue.text === "string" && cue.text.length <= 12000 ? cleanCue(cue.text) : ""
+    if (text) yield { start: cue.startTime, end: cue.endTime, text }
+  }
+}
 // Keep native live tracks in the player. Copy only the active lines and the next few cues.
 export function trackWindow(track: TextTrack, time: number) {
   const current: Line[] = [],
@@ -168,7 +174,9 @@ export class Mask {
       this.hidden.delete(el)
     }
     for (const el of list) {
-      if (!this.hidden.has(el)) this.hidden.set(el, temporarily(el, "opacity", "0"))
+      // YouTube rewrites the style of a row when it scrolls up, which would bring the row back.
+      if (!this.hidden.has(el) || el.style.opacity !== "0")
+        this.hidden.set(el, temporarily(el, "opacity", "0"))
     }
   }
   clear() {

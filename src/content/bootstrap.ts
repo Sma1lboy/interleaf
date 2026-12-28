@@ -1,5 +1,6 @@
 import { blankStatus, type Action, type PublicSettings } from "../core/model"
 import { primaryVideo, videoScore } from "../video/media"
+import { watchCaptionRequests } from "../video/youtube"
 
 type Module = typeof import("./index")
 type Client = ReturnType<Module["attach"]>
@@ -142,5 +143,6 @@ function boot() {
 const entry = globalThis as typeof globalThis & { roveTranslateBooted?: boolean }
 if (!entry.roveTranslateBooted) {
   entry.roveTranslateBooted = true
+  watchCaptionRequests()
   boot()
 }

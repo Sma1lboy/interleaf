@@ -1,6 +1,6 @@
 # Interleaf 隐私政策 / Privacy Policy
 
-生效日期 / Effective date: 2026-12-26
+生效日期 / Effective date: 2026-12-27
 
 ## 中文
 
@@ -21,7 +21,9 @@ Interleaf 只在你主动发起翻译操作后处理当前内容：
 - **免费接口**：由你手动勾选保存后生效，固定发往对应服务商（Google `translate.googleapis.com`、MyMemory `api.mymemory.translated.net`、Apertium `www.apertium.org`，或你本机运行的 `http://127.0.0.1:8788`）。
 - **我的 API**：发往你填写的 OpenAI 兼容接口、自定义翻译接口、DeepLX 地址或本机地址（如 Ollama / LM Studio）。
 
-请求不携带网页 Cookie 或 Referer，不自动切换服务商，也不跟随重定向。处理敏感内容前，请确认你所选翻译或转写服务商的隐私政策。
+请求不携带网页 Cookie 或 Referer，不自动切换服务商，也不跟随重定向。
+
+开启视频字幕后，如果播放器提供了完整字幕，扩展会从当前位置起把后面的字幕陆续发给翻译接口，而不只是正在显示的那一句。在 YouTube 上，扩展会向 YouTube 重新读取一次播放器已请求过的字幕文件。处理敏感内容前，请确认你所选翻译或转写服务商的隐私政策。
 
 ### 本地存储内容
 
@@ -59,6 +61,8 @@ Requests go directly from your browser to the endpoint you saved in Settings, wi
 - **My API**: Your own OpenAI-compatible endpoint, custom translation endpoint, DeepLX URL, or local server (such as Ollama or LM Studio).
 
 Requests omit page cookies and referrers (`credentials: "omit"`, `referrerPolicy: "no-referrer"`), disallow redirects, and never silently fall back to another provider.
+
+When video captions are on and the player has the full captions, Interleaf sends the captions from the current position to the end to your translation service, a few lines at a time, and not only the line on screen. On YouTube, Interleaf reads the caption file that the player has already requested from YouTube once more.
 
 ### Local storage
 
