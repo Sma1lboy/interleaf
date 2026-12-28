@@ -195,11 +195,11 @@ export class Captions {
     if (!this.video || this.dom || this.options.lines || this.audio) return
     const scope = (this.domRoot = playerScope(this.video))
     this.dom = new MutationObserver((records) => {
-      if (
-        this.delay ||
-        records.every((r) => r.target instanceof Element && r.target.closest("[data-rove-translate]"))
-      )
+      if (records.every((r) => r.target instanceof Element && r.target.closest("[data-rove-translate]")))
         return
+      // Mask new lines before they are painted. Reading them can wait for the rest of the change.
+      this.hide.apply(liveCaptions(scope).nodes)
+      if (this.delay) return
       this.delay = setTimeout(() => {
         this.delay = undefined
         this.readDOM()

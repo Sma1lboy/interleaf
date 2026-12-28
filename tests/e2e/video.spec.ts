@@ -59,6 +59,31 @@ test("YouTube's caption language notice is neither translated nor joined to the 
     await h.close()
   }
 })
+test("a new native line is masked before the browser paints it", async () => {
+  const h = await rig()
+  try {
+    await configure(await h.open(), h.host.origin + "/v1")
+    await h.goto("/watch?kind=youtube")
+    const p = await h.open()
+    await p.getByRole("switch", { name: "视频字幕" }).click()
+    await expect(h.page.locator(".ytp-caption-segment")).toHaveCSS("opacity", "0")
+    await h.page.bringToFront()
+    // YouTube replaces the whole caption window for every line, sometimes on several frames in a row.
+    const opacity = await h.page.locator(".ytp-caption-window-container").evaluate(async (box) => {
+      await new Promise((r) => setTimeout(r, 200))
+      const seen: string[] = []
+      for (let i = 0; i < 4; i++) {
+        box.innerHTML = '<span class="ytp-caption-segment">A new season begins.</span>'
+        await new Promise(requestAnimationFrame)
+        seen.push(getComputedStyle(box.firstElementChild!).opacity)
+      }
+      return seen
+    })
+    expect(opacity).toEqual(["0", "0", "0", "0"])
+  } finally {
+    await h.close()
+  }
+})
 test("find a player in a cross-origin frame and translate there", async () => {
   const h = await rig("/embed")
   try {
