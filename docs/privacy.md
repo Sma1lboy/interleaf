@@ -12,7 +12,7 @@ Interleaf 只在你主动发起翻译操作后处理当前内容：
 
 1. **网页、划词、输入框与字幕文字**：点击悬浮按钮、点击扩展面板的「翻译网页」、在输入框连按三次空格、选中文本右键翻译，或开启视频字幕时，扩展会将当前需要翻译的文字发送给你自己选定的翻译接口。
 2. **PDF 内容**：PDF 文件默认在浏览器本地用内置的 PDF.js 解析，只把需要翻译的文字发给已选翻译接口。遇到没有文字层的扫描页，只有在你点击该页的「识别并翻译本页」后，扩展才会把这一页渲染为 JPEG 图像（最长边不超过 1800 像素）发给你配置的自定义视觉模型接口。
-3. **标签页音频**：只有在你主动点击「转写本页音频」后，扩展才会采集当前标签页播放的声音，分段编码为 16 kHz 单声道 WAV，只发给你自己填写的语音转写接口；转写出的文字再发给翻译接口。扩展不会访问麦克风或摄像头，也不会在后台常驻录音。
+3. **标签页音频**：只有在你主动点击「转写本页音频」后，扩展才会采集当前标签页播放的声音，按说话的停顿切成几秒一段的 16 kHz 单声道 WAV，只发给你自己填写的语音转写接口；转写出的文字再发给翻译接口。一句话被切在中间时，这句话的声音会和下一段一起再发一次。为了让前后文字接得上，每次请求还会带上刚识别出的最多 200 个字，以及你选的原文语言（选了「自动」就不带）。扩展不会访问麦克风或摄像头，也不会在后台常驻录音。
 
 ### 数据发往哪里
 
@@ -51,7 +51,7 @@ Interleaf only processes content when you explicitly trigger a translation actio
 
 1. **Webpage, selection, input, and subtitle text**: When you click the floating button, click "Translate page" in the popup, press Space three times in an input box, use the selection context menu, or turn on video subtitles, Interleaf sends only the text to be translated to the translation service you chose.
 2. **PDF documents**: PDFs are parsed locally in your browser using bundled PDF.js. Only extracted text is sent to your chosen translation service. For scanned image-only pages, a single page JPEG (max 1800 px on the longer edge) is sent to your configured vision-capable API only after you click "Recognize and translate this page".
-3. **Tab audio**: Only after you explicitly click "Transcribe tab audio", Interleaf captures audio from the active tab, encodes short 16 kHz mono WAV chunks in an offscreen document, and sends them exclusively to your configured transcription endpoint. Interleaf never accesses your microphone or camera.
+3. **Tab audio**: Only after you explicitly click "Transcribe tab audio", Interleaf captures audio from the active tab, cuts it at the speaker's pauses into 16 kHz mono WAV chunks a few seconds long in an offscreen document, and sends them exclusively to your configured transcription endpoint. When a chunk ends in the middle of a sentence, the sound of that sentence is sent once more together with the next chunk. So that the text joins up, each request also carries up to 200 characters of the text recognised just before it, and the source language you chose (nothing when it is set to automatic). Interleaf never accesses your microphone or camera.
 
 ### Where data is sent
 

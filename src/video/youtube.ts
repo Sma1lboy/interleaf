@@ -60,19 +60,21 @@ export function captionLines(data: { events?: Event[] }, spoken: boolean): Line[
 
 const PAUSE = 1.5
 const LONGEST = 7
-const WIDEST = 84
+export const WIDEST = 84
 const stop = /[.!?…。！？।॥؟۔]["'”’»)\]」』]*$/
-const comma = /[,;:，、；：،]$/
-const unspaced =
+export const comma = /[,;:，、；：،]$/
+export const unspaced =
   /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}，。！？、；：]/u
 const wide = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu
 
 const joined = (words: Word[]) => cleanCue(words.map((w) => w.text).join(""))
 const span = (words: Word[]) => words.at(-1)!.at - words[0].at
-function width(words: Word[]) {
-  const text = joined(words).replace(/\p{M}/gu, "")
+// Columns on screen: a Chinese or Japanese character takes two.
+export function measure(text: string) {
+  text = text.replace(/\p{M}/gu, "")
   return text.length + (text.match(wide)?.length ?? 0)
 }
+const width = (words: Word[]) => measure(joined(words))
 const fits = (words: Word[]) => width(words) <= WIDEST && span(words) <= LONGEST
 
 function sentences(events: Event[]) {

@@ -1,6 +1,6 @@
 import { send } from "../core/bridge"
 import { fail } from "../core/errors"
-import type { Action } from "../core/model"
+import type { Action, Mood } from "../core/model"
 import { allowed, settings } from "./store"
 
 interface Capture {
@@ -57,21 +57,24 @@ export async function resetCapture(tabId: number, frameId?: number) {
   if (!ctx || ctx.tabId !== tabId || ctx.frameId !== frameId) return
   await send({ to: "offscreen", cmd: "reset", token: ctx.token })
 }
-export async function acceptLine(
-  kind: string,
-  token: string,
-  text: string,
-  translated: string,
-  error?: string,
-) {
+type Heard = { token: string } & (
+  | { kind: "speech-line"; id: number; text: string; translated?: string; failed?: boolean }
+  | { kind: "speech-mood"; mood: Mood }
+  | { kind: "speech-ended"; error?: string }
+)
+export async function acceptLine(msg: Heard) {
   const ctx = await active()
-  if (!ctx || ctx.token !== token) return
-  if (kind === "speech-ended") {
-    await stopCapture(ctx.tabId, error)
+  if (!ctx || ctx.token !== msg.token) return
+  if (msg.kind === "speech-ended") {
+    await stopCapture(ctx.tabId, msg.error)
     return
   }
   try {
-    await deliver(ctx, { op: "spoken", text, translated })
+    if (msg.kind === "speech-mood") await deliver(ctx, { op: "mood", mood: msg.mood })
+    else {
+      const { id, text, translated, failed } = msg
+      await deliver(ctx, { op: "spoken", id, text, translated, failed })
+    }
   } catch {
     await stopCapture(ctx.tabId)
   }

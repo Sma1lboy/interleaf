@@ -110,9 +110,8 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
     respond({ ok: true })
     return
   }
-  if (msg.kind === "speech-line" || msg.kind === "speech-ended") {
-    if (sender.url === chrome.runtime.getURL("offscreen.html"))
-      return reply(acceptLine(msg.kind, msg.token, msg.text, msg.translated, msg.error), respond)
+  if (msg.kind === "speech-line" || msg.kind === "speech-mood" || msg.kind === "speech-ended") {
+    if (sender.url === chrome.runtime.getURL("offscreen.html")) return reply(acceptLine(msg), respond)
     return
   }
   return reply(main(msg, sender), respond)

@@ -21,23 +21,34 @@ test("import SRT and WebVTT, strip formatting, preserve overlapping cues and see
   assert.equal(cleanCue("<c>Word</c>\n&#39;quote&#39;"), "Word 'quote'")
   assert.throws(() => parseSubtitle("no timestamps"), /file/)
 })
+// A tone that rises and falls four times a second, the way syllables do.
+const voice = (rate: number, ms: number) =>
+  Float32Array.from(
+    { length: (rate * ms) / 1000 },
+    (_, i) =>
+      0.25 * Math.sin((i * 300 * 2 * Math.PI) / rate) * (0.55 + 0.45 * Math.sin((i * 8 * Math.PI) / rate)),
+  )
 test("sample rate conversion emits bounded mono 16 kHz PCM clips; silence is held locally", async () => {
   for (const rate of [44100, 48000]) {
     const chunks: Int16Array[] = []
-    const audio = new SpeechFrames(rate, (v) => chunks.push(v))
+    const cuts: boolean[] = []
+    const audio = new SpeechFrames(rate, (v) => {
+      chunks.push(v.pcm)
+      cuts.push(v.paused)
+    })
     const zeros = new Float32Array(rate)
     audio.push([zeros])
     assert.equal(chunks.length, 0)
-    const sine = Float32Array.from(
-      { length: rate * 9 },
-      (_, i) => 0.3 * Math.sin((i * 440 * 2 * Math.PI) / rate),
-    )
-    for (let i = 0; i < sine.length; i += 128)
-      audio.push([sine.subarray(i, i + 128), sine.subarray(i, i + 128)])
+    const talk = voice(rate, 23000)
+    for (let i = 0; i < talk.length; i += 128)
+      audio.push([talk.subarray(i, i + 128), talk.subarray(i, i + 128)])
     audio.push([zeros])
-    assert.ok(chunks.length >= 2)
+    // Twenty-three seconds without a pause are passed on after five seconds and then every three, with no sample lost.
+    assert.deepEqual(cuts, [false, false, false, false, false, false, false, true])
+    const total = chunks.reduce((sum, c) => sum + c.length, 0) / 16000
+    assert.ok(total > 23 && total < 23.5, String(total))
     for (const chunk of chunks) {
-      assert.ok(chunk.length <= 96000)
+      assert.ok(chunk.length <= 80000)
       const wav = await toWav(chunk).arrayBuffer()
       const view = new DataView(wav)
       assert.equal(view.getUint32(24, true), 16000)
@@ -79,9 +90,9 @@ test("a live track with 100000 cues needs only a bounded local lookup, including
 })
 test("a short pause inside one sentence does not split it into two translations", () => {
   const output: Int16Array[] = []
-  const detector = new SpeechFrames(16000, (s) => output.push(s))
+  const detector = new SpeechFrames(16000, (s) => output.push(s.pcm))
   const silence = (ms: number) => new Float32Array(16 * ms)
-  const sound = (ms: number) => Float32Array.from({ length: 16 * ms }, (_, i) => 0.2 * Math.sin(i * 0.12))
+  const sound = (ms: number) => voice(16000, ms)
   detector.push([sound(820)])
   detector.push([silence(310)])
   detector.push([sound(1050)])

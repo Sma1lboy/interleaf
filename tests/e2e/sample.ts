@@ -85,7 +85,8 @@ export function videoFile(voice = false) {
     const audio =
       voice && existsSync(".local/voice.wav")
         ? ["-i", ".local/voice.wav", "-af", "adelay=300|300,apad=pad_dur=2"]
-        : ["-f", "lavfi", "-i", "sine=frequency=430:duration=1.6", "-af", "apad=pad_dur=3.4"]
+        : // A tone that rises and falls like syllables. A steady one is taken for background noise.
+          ["-f", "lavfi", "-i", "sine=frequency=430:duration=3", "-af", "tremolo=f=4:d=0.9,apad=pad_dur=2"]
     execFileSync("ffmpeg", [
       "-loglevel",
       "error",

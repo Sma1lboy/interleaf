@@ -1,5 +1,5 @@
 import { element, Surface } from "../content/surface"
-import { localize, type Preferences } from "../core/model"
+import { localize, type Mood, type Preferences } from "../core/model"
 const extra = `
  .caption{position:fixed;width:max-content;transform:translateX(-50%);text-align:center;line-height:1.34;font-weight:570;pointer-events:none;white-space:pre-line;text-wrap:balance;overflow-wrap:anywhere;color:#fff;text-shadow:0 1px 2px rgb(5 12 20/.4);border-radius:min(.5em,14px);padding:.3em .8em .4em;background:rgb(8 16 25/.68);backdrop-filter:blur(14px) saturate(1.3);box-shadow:inset 0 0 0 1px rgb(255 255 255/.1),0 8px 24px -8px rgb(5 12 20/.45)}
  .caption.long{overflow:auto;pointer-events:auto;overscroll-behavior:contain;scrollbar-width:thin}
@@ -9,6 +9,8 @@ const extra = `
  .source:not(:empty)+.target:not(:empty){margin-top:.1em}
  .caption.waiting .source{font-size:.72em;color:rgb(255 255 255/.86)}
  .caption.waiting .target{display:grid;place-items:center;height:1.34em;margin-top:.1em}
+ .caption.waiting .source:empty+.target{height:.5em;margin:0}
+ .waiting:not(.failed) .target{background:linear-gradient(rgb(140 196 255/.22) 0 0) center/3.4em 3px no-repeat}
  .waiting .target:after{content:"";width:3.4em;height:3px;border-radius:2px;background:#8cc4ff}
  .waiting.failed .target:after{content:attr(data-note);width:auto;height:auto;background:none;font-size:.62em;font-weight:450;color:#ffd08a}
  @media (prefers-reduced-motion:no-preference){.waiting:not(.failed) .target:after{animation:write 1.25s .25s cubic-bezier(.4,0,.2,1) infinite both}@keyframes write{0%{transform:scaleX(0);transform-origin:left}45%,55%{transform:none;transform-origin:left}56%{transform:none;transform-origin:right}100%{transform:scaleX(0);transform-origin:right}}}
@@ -17,6 +19,7 @@ const extra = `
  .control button{color:#fff;background:rgb(255 255 255/.14)}
  .control button:hover{background:rgb(255 255 255/.24)}
  .control button:focus-visible{outline-color:#fff}
+ .control.trouble:before{background:#ffd08a}
  @media (prefers-reduced-motion:no-preference){.control:before{animation:listening 1.8s ease-in-out infinite}@keyframes listening{50%{opacity:.6}}}
  @media (prefers-reduced-transparency:reduce){.caption,.control{background:#0b131c;backdrop-filter:none}}
  .caption[hidden], .control[hidden]{display:none!important}
@@ -36,6 +39,9 @@ export class SubtitleOverlay {
   private size = new ResizeObserver(() => this.place())
   private raf = 0
   private units = [0, 0]
+  private label = element("span", "")
+  private noted = 0
+  private calm?: ReturnType<typeof setTimeout>
   constructor(
     private prefs: Preferences,
     private video?: HTMLVideoElement,
@@ -52,7 +58,9 @@ export class SubtitleOverlay {
       const tr = localize(prefs.locale)
       const stop = element("button", "", tr("停止", "Stop"))
       stop.onclick = stopAudio
-      this.ctrl.append(element("span", "", tr("标签页转写中", "Transcribing tab")), stop)
+      this.label.setAttribute("role", "status")
+      this.note("")
+      this.ctrl.append(this.label, stop)
     }
     this.ui.body.append(this.box, this.ctrl)
     const { signal } = this.stopped
@@ -114,10 +122,30 @@ export class SubtitleOverlay {
     this.box.scrollTop = 0
     this.original.textContent = from
     this.translation.textContent = to
-    this.box.hidden = !from && !to
+    this.box.hidden = !from && !to && !state
     if (!this.box.hidden) this.layout()
   }
+  // What the listener has to report goes next to the Stop button, and stays long enough to be read.
+  note(mood: Exclude<Mood, "hearing">) {
+    clearTimeout(this.calm)
+    const left = this.noted + 4000 - performance.now()
+    if (!mood && this.noted && left > 0) {
+      this.calm = setTimeout(() => this.note(""), left)
+      return
+    }
+    const tr = localize(this.prefs.locale)
+    this.noted = mood ? performance.now() : 0
+    this.ctrl.classList.toggle("trouble", mood === "retry" || mood === "behind")
+    this.label.textContent = {
+      "": tr("标签页转写中", "Transcribing tab"),
+      quiet: tr("没有听到人声", "No speech heard"),
+      unclear: tr("这一段没有听出说话声", "No words in this part"),
+      retry: tr("转写接口没有回应，正在重试", "The speech service didn’t answer. Retrying"),
+      behind: tr("转写跟不上，跳过了一段", "Fell behind and skipped a part"),
+    }[mood]
+  }
   remove() {
+    clearTimeout(this.calm)
     cancelAnimationFrame(this.raf)
     this.size.disconnect()
     this.stopped.abort()

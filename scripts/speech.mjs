@@ -37,7 +37,7 @@ const server = createServer(async (req, res) => {
   if (req.url !== path || req.method !== "POST") return end(404)
   if (
     !req.headers["content-type"]?.startsWith("multipart/form-data") ||
-    !(Number(req.headers["content-length"]) <= 280000)
+    !(Number(req.headers["content-length"]) <= 1000000)
   )
     return end(400)
   try {
@@ -49,12 +49,17 @@ const server = createServer(async (req, res) => {
     })
     const data = await input.formData()
     const file = data.get("file")
-    if (!(file instanceof Blob) || file.size < 46 || file.size > 256044) return end(400)
+    if (!(file instanceof Blob) || file.size < 46 || file.size > 960044) return end(400)
     const bytes = Buffer.from(await file.arrayBuffer())
     if (bytes.toString("ascii", 0, 4) !== "RIFF" || bytes.toString("ascii", 8, 12) !== "WAVE") return end(400)
     const fields = new FormData()
     fields.set("file", new Blob([bytes], { type: "audio/wav" }), "chunk.wav")
-    fields.set("response_format", "json")
+    const detail = data.get("response_format") === "verbose_json"
+    fields.set("response_format", detail ? "verbose_json" : "json")
+    for (const name of ["prompt", "language"]) {
+      const value = data.get(name)
+      if (typeof value === "string" && value && value.length <= 1000) fields.set(name, value)
+    }
     const body = new Response(fields)
     const raw = Buffer.from(await body.arrayBuffer())
     const call = request(
@@ -74,7 +79,13 @@ const server = createServer(async (req, res) => {
           try {
             const value = JSON.parse(text)
             if (reply.statusCode !== 200 || typeof value.text !== "string") return end(502)
-            end(200, value.text.trim())
+            if (!detail || !Array.isArray(value.segments)) return end(200, value.text.trim())
+            const segments = value.segments.map(({ text, avg_logprob, no_speech_prob }) => ({
+              text: String(text),
+              avg_logprob,
+              no_speech_prob,
+            }))
+            res.end(JSON.stringify({ text: value.text.trim(), language: value.language, segments }))
           } catch {
             end(502)
           }

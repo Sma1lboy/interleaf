@@ -40,6 +40,7 @@
     "study:input": "node --import tsx scripts/idle-input.ts",
     "study:float": "node --import tsx scripts/float-study.ts",
     "study:audio": "node --import tsx scripts/tab-audio-check.ts",
+    "study:speech": "node --import tsx scripts/speech-study.ts",
     "study:slow": "node --import tsx scripts/slow-api.ts",
     "study:scale": "node --import tsx scripts/screen-scales.ts"
   },

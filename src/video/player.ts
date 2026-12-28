@@ -1,7 +1,7 @@
 import { send, translateText } from "../core/bridge"
 import { codeOf, fail } from "../core/errors"
 import { isTarget, readable } from "../core/language"
-import type { Line, Preferences, Status } from "../core/model"
+import type { Line, Mood, Preferences, Status } from "../core/model"
 import {
   liveCaptions,
   Mask,
@@ -12,6 +12,7 @@ import {
   trackWindow,
 } from "./media"
 import { SubtitleOverlay } from "./overlay"
+import { Reel } from "./speech"
 import { Timeline } from "./timeline"
 import { captionRequest, fetchCaptions, watchesCaptions } from "./youtube"
 
@@ -56,7 +57,14 @@ export class Captions {
   private aheadBusy = false
   private aheadAfter = 0
   private prefetch?: ReturnType<typeof setTimeout>
-  private audioTimer?: ReturnType<typeof setTimeout>
+  private reel = new Reel(
+    (source, target, state) => this.overlay?.show(source, target, state),
+    (seconds, run) => {
+      const timer = setTimeout(run, seconds * 1000)
+      return () => clearTimeout(timer)
+    },
+    () => performance.now() / 1000,
+  )
   private update: ReturnType<typeof setInterval>
   private lastSrc = ""
   private page = pageURL()
@@ -139,8 +147,7 @@ export class Captions {
       video?.addEventListener(
         "seeking",
         () => {
-          clearTimeout(this.audioTimer)
-          this.clear()
+          this.reel.clear()
           void send({ kind: "seek-capture" }).catch(() => {})
         },
         { signal },
@@ -434,14 +441,16 @@ export class Captions {
       this.inFlight.delete(text)
     }
   }
-  spoken(source: string, translation: string) {
+  spoken(id: number, source: string, translation?: string, failed?: boolean) {
     if (!this.audio) return
-    clearTimeout(this.audioTimer)
-    this.overlay?.show(source, translation)
-    this.audioTimer = setTimeout(
-      () => this.overlay?.show("", ""),
-      Math.min(9000, Math.max(4000, source.length * 95)),
-    )
+    this.overlay?.note("")
+    this.reel.line(id, source, translation, failed)
+  }
+  mood(mood: Mood) {
+    // A paused video is quiet for a reason the viewer knows.
+    if (!this.audio || (mood === "quiet" && this.video?.paused)) return
+    this.reel.wait(mood === "hearing")
+    this.overlay?.note(mood === "hearing" ? "" : mood)
   }
   reconfigure(prefs: Preferences) {
     this.stop()
@@ -450,7 +459,7 @@ export class Captions {
   stop() {
     this.abort.abort()
     clearInterval(this.update)
-    clearTimeout(this.audioTimer)
+    this.reel.clear()
     this.detach()
   }
 }

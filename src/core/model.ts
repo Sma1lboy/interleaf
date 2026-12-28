@@ -195,6 +195,8 @@ export interface Line {
   end: number
   text: string
 }
+// How live transcription is going, when there is something to say about it.
+export type Mood = "" | "hearing" | "quiet" | "unclear" | "retry" | "behind"
 export type Action =
   | { op: "status" }
   | { op: "player-key" }
@@ -206,6 +208,7 @@ export type Action =
   | { op: "captions"; on?: boolean; lines?: Line[]; file?: string }
   | { op: "audio"; on: boolean }
   | { op: "prefs"; settings: PublicSettings; reset?: boolean }
-  | { op: "spoken"; text: string; translated: string }
+  | { op: "spoken"; id: number; text: string; translated?: string; failed?: boolean }
+  | { op: "mood"; mood: Mood }
   | { op: "problem"; error: string }
   | { op: "open-pdf"; url?: string }

@@ -42,7 +42,7 @@
 
 打开在线 PDF 时，阅读器从文件来源读取文档。临时地址保存在会话存储中并在读取时取出删除。文件选择器和拖放方式直接在浏览器解析字节。密码仅交给 PDF.js。正文提取和分页渲染使用本地 [PDF.js](https://github.com/mozilla/pdf.js) 与 worker。图片页识别必须点击对应页。发送范围是该页的 JPEG 图像，最长边不超过 1800 像素，不含 PDF 其余页面。见[模型图像输入格式](https://developers.openai.com/api/docs/guides/images-vision)。
 
-播放器的字幕轨、网页中已呈现的字幕、支持的带时间戳文稿、SRT 和 VTT 优先走文本翻译。字幕文件在当前页面解析，只翻译当前和邻近的字幕。音频属于单独开关。开启后，后台取得当前标签页音频流，离屏文档继续播放声音并把识别片段处理成 16 kHz 单声道 WAV。音频只发送给转写地址，译文接口读取转写出的文字。不读取麦克风或桌面。播放器的停止按钮、面板停止操作、关闭或离开页面都会结束采集。相关接口见 [Chrome 标签页音频采集](https://developer.chrome.com/docs/extensions/how-to/web-platform/screen-capture) 与 [HTML 字幕轨](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/track)。
+播放器的字幕轨、网页中已呈现的字幕、支持的带时间戳文稿、SRT 和 VTT 优先走文本翻译。字幕文件在当前页面解析，只翻译当前和邻近的字幕。音频属于单独开关。开启后，后台取得当前标签页音频流，离屏文档继续播放声音，按说话的停顿切成 16 kHz 单声道 WAV，没人停顿时最长 5 秒一段。音频只发送给转写地址，同一请求还带上刚识别出的最多 200 个字和所选的原文语言；接口不认这些字段时退回只发音频。译文接口读取转写出的文字。断句和计费的细节见 [speech.md](speech.md)。不读取麦克风或桌面。播放器的停止按钮、面板停止操作、关闭或离开页面都会结束采集。相关接口见 [Chrome 标签页音频采集](https://developer.chrome.com/docs/extensions/how-to/web-platform/screen-capture) 与 [HTML 字幕轨](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/track)。
 
 可选的本机服务由 [whisper.cpp v1.9.6](https://github.com/ggml-org/whisper.cpp/releases/tag/v1.9.6) 和 `large-v3-turbo-q5_0` 组成。它通过独立的 Unix 套接字运行推理，在回环地址上只提供健康检查和短 WAV 转写入口。转写启动时只对预设的本地辅助服务检查 `/health`，不扫描本机其他端口。该助手与模型不在浏览器扩展 ZIP 内。
 
@@ -51,4 +51,4 @@
 - 静态正文和常见单页应用支持较好。特定 Canvas、封闭 Shadow DOM、不可访问的跨站内容或浏览器内置页可能无法插入译文。
 - 输入框支持文本、搜索、textarea、普通 contenteditable。在包含 @ 提及、附件或内联格式的富文本编辑器中，优先翻译光标所在文字片段以保留周边结构。对拦截原生文本事件的编辑器，优先用文本翻译后手工粘贴。
 - PDF 中的旋转文本、文字轮廓、重叠公式、复杂图表、扫描页或目标语言显著变长时，无法保证和原版逐字等宽。可点译文放大查看。识别扫描页需要模型支持图像，并可能发生 OCR 误识别。
-- 转写延迟取决于断句、转写服务、翻译模型和网络。在实时语音过快或接口过慢时优先呈现较新的结果。不会尝试绕过播放限制、提取受保护媒体或获取隐藏的供应商凭证。
+- 转写延迟取决于断句、转写服务、翻译模型和网络。字幕按整句显示，说完到看见译文在本机实测约 3 到 5 秒。接口比说话慢、积压超过 40 秒时跳到最新的一段，并在状态条上说明跳过了一段。不会尝试绕过播放限制、提取受保护媒体或获取隐藏的供应商凭证。

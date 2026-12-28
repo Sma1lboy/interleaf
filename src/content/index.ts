@@ -137,7 +137,11 @@ export function attach(initial?: PublicSettings) {
       return player || primaryVideo()?.textTracks.length ? "" : playerKey(location.href)
     if (action.op === "transcript") return attachedTranscript(action.key)
     if (action.op === "spoken") {
-      player?.spoken(action.text, action.translated)
+      player?.spoken(action.id, action.text, action.translated, action.failed)
+      return
+    }
+    if (action.op === "mood") {
+      player?.mood(action.mood)
       return
     }
     if (action.op === "problem") {

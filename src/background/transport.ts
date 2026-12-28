@@ -196,14 +196,38 @@ export const translate: Run = async (config, payload, signal) => {
   }
   return readTranslations(result, payload.texts.length, format)
 }
-export async function transcribe(config: Endpoint, wav: Blob, signal: AbortSignal) {
+// With hints the request asks for more than every service gives: the words before, the language, and how sure
+// the recogniser was. A service that refuses them answers 400, and the caller asks again without.
+export async function transcribe(
+  config: Endpoint,
+  wav: Blob,
+  signal: AbortSignal,
+  hints?: { prompt: string; language?: string },
+) {
   const data = new FormData()
   data.set("model", config.model)
   data.set("file", wav, "speech.wav")
-  data.set("response_format", "json")
+  data.set("response_format", hints ? "verbose_json" : "json")
+  if (hints?.prompt) data.set("prompt", hints.prompt)
+  if (hints?.language) data.set("language", hints.language)
   const headers: Record<string, string> = {}
   if (config.key) headers.Authorization = "Bearer " + config.key
   const result = record(await fetchJSON(speechURL(config.url), data, headers, signal, 18000))
   if (typeof result.text !== "string" || result.text.length > 8000) fail("malformed")
-  return result.text.trim()
+  const parts = Array.isArray(result.segments) ? result.segments.map(record) : []
+  const language = typeof result.language === "string" ? result.language.toLowerCase() : undefined
+  if (!parts.length || parts.some((p) => typeof p.text !== "string"))
+    return { text: result.text.trim(), language }
+  // Whisper's own test for a passage with nobody speaking: it thinks so, and is unsure of every word it wrote.
+  // A word or two it is unsure of is the same thing: "Amen." over a piano.
+  const text = parts
+    .filter(
+      (p) =>
+        !(Number(p.no_speech_prob) > 0.6 && Number(p.avg_logprob) < -1) &&
+        !(Number(p.avg_logprob) < -0.6 && String(p.text).trim().length < 16),
+    )
+    .map((p) => p.text)
+    .join("")
+    .trim()
+  return { text, language }
 }
