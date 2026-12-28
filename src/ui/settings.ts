@@ -11,7 +11,9 @@ import {
   type FreeSource,
 } from "../core/free"
 import { explain, fail } from "../core/errors"
+import { defaultPrompt } from "../core/prompt"
 import {
+  defaultModel,
   localize,
   label,
   type Language,
@@ -104,7 +106,7 @@ export function showSettings({ container, info, back, complete, speech = false }
   const { prefs } = info
   const { locale } = prefs
   const tr = localize(locale)
-  const blankCustom: Service = { protocol: "chat", url: "", model: "", key: "" }
+  const blankCustom: Service = { protocol: "chat", ...defaultModel, key: "" }
   const stored = info.service && !isFree(info.service.protocol) ? info.service : (info.custom ?? blankCustom)
   const initial = info.service?.protocol
   let free = isFree(initial)
@@ -118,8 +120,8 @@ export function showSettings({ container, info, back, complete, speech = false }
     : div("header", wordmark(), span("spacer"), title)
   const form = el("form", "settings-form")
   form.autocomplete = "off"
-  const url = field("API Endpoint", stored.url, "https://api.openai.com/v1")
-  const model = field(tr("模型", "Model"), stored.model, "gpt-4o-mini")
+  const url = field("API Endpoint", stored.url, defaultModel.url)
+  const model = field(tr("模型", "Model"), stored.model, defaultModel.model)
   const key = field("API Key", stored.key, tr("可选", "Optional"), true, locale)
   forgetOnOriginChange(url.control, key.control)
   const protocol = pick(
@@ -148,6 +150,7 @@ export function showSettings({ container, info, back, complete, speech = false }
   function summary() {
     const mode = protocol.select.value
     model.wrap.hidden = mode !== "chat"
+    wording.hidden = free || mode !== "chat"
     hint.textContent =
       mode === "list"
         ? tr("发送 text_list，读取 translations。", "Sends text_list and reads translations.")
@@ -165,17 +168,66 @@ export function showSettings({ container, info, back, complete, speech = false }
   }
   function service(): Service {
     if (free) return freeService(selected)
-    return normalize({
+    const own = promptText.value.trim()
+    const entry = normalize({
       protocol: protocol.select.value as Protocol,
       url: url.control.value,
       key: key.control.value,
       model: model.control.value,
+      ...(own && own !== defaultPrompt ? { prompt: own } : {}),
     })
+    if (!entry.key && /^https:\/\/api\.(openai|deepseek)\.com\//.test(entry.url)) fail("auth")
+    return entry
   }
   protocol.select.onchange = summary
   url.control.addEventListener("input", summary)
   model.control.addEventListener("input", summary)
   const manual = div("manual-fields", protocolRow, url.wrap, div("two", model.wrap, key.wrap), hint)
+  const promptText = el("textarea", "prompt-text")
+  promptText.id = "translation-prompt"
+  promptText.maxLength = 4000
+  promptText.spellcheck = false
+  promptText.value = stored.prompt ?? defaultPrompt
+  const promptLabel = el("label", "label-small", tr("提示词", "Prompt"))
+  promptLabel.htmlFor = promptText.id
+  const promptState = span("meta")
+  const promptReset = button(tr("恢复默认", "Restore default"), "link", () => {
+    promptText.value = defaultPrompt
+    promptText.dispatchEvent(new Event("input", { bubbles: true }))
+    promptText.focus()
+  })
+  const paintPrompt = () => {
+    const own = promptText.value.trim()
+    promptReset.hidden = own === defaultPrompt
+    promptState.textContent = own && own !== defaultPrompt ? tr("已修改", "Edited") : tr("默认", "Default")
+  }
+  promptText.addEventListener("input", paintPrompt)
+  paintPrompt()
+  const wording = el("details")
+  wording.name = "configuration"
+  wording.append(
+    el(
+      "summary",
+      "",
+      icon("input", 20),
+      tr("翻译提示词", "Translation prompt"),
+      span("spacer"),
+      promptState,
+      icon("right"),
+    ),
+    div(
+      "details-content",
+      div("field-block", div("field-heading", promptLabel, promptReset), promptText),
+      el(
+        "p",
+        "hint",
+        tr(
+          "{{from}} 和 {{to}} 会换成原文和译文的语言。可以写术语表、语气或行业。返回格式的要求会自动加在后面。",
+          "{{from}} and {{to}} become the two languages. Add terms, a tone or a field. The rules for the answer format are added after it.",
+        ),
+      ),
+    ),
+  )
   const radios = div("services")
   radios.role = "radiogroup"
   radios.ariaLabel = tr("免费翻译接口", "Free services")
@@ -444,7 +496,7 @@ export function showSettings({ container, info, back, complete, speech = false }
         try {
           service()
         } catch {
-          audio.open = extras.open = false
+          audio.open = extras.open = wording.open = false
         }
         try {
           speechConfig()
@@ -472,7 +524,11 @@ export function showSettings({ container, info, back, complete, speech = false }
     const panel = form.querySelector<HTMLDetailsElement>("details[open]")
     if (panel) {
       subTitle.textContent =
-        panel === audio ? tr("无字幕视频转写", "Speech to text") : tr("输入与外观", "Input & appearance")
+        panel === audio
+          ? tr("无字幕视频转写", "Speech to text")
+          : panel === wording
+            ? tr("翻译提示词", "Translation prompt")
+            : tr("输入与外观", "Input & appearance")
       header.replaceChildren(backToAPI, subTitle)
       if (document.activeElement?.tagName === "SUMMARY") backToAPI.focus()
     } else header.replaceChildren(...headerNodes)
@@ -480,8 +536,8 @@ export function showSettings({ container, info, back, complete, speech = false }
     window.scrollTo(0, 0)
   }
   test.classList.add("test-api")
-  form.append(base, audio, extras, feedback, div("actions", test, save))
-  for (const section of [audio, extras]) section.addEventListener("toggle", updateNav)
+  form.append(base, audio, wording, extras, feedback, div("actions", test, save))
+  for (const section of [audio, wording, extras]) section.addEventListener("toggle", updateNav)
   updateNav()
   container.replaceChildren(header, form)
   paintSource()

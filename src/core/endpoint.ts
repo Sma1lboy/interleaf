@@ -34,6 +34,7 @@ export function normalize(entry: Endpoint): Endpoint {
   if (model.length > 200 || /[\u0000-\u001f]/.test(model)) fail("model")
   if (key.length > 4096 || /[^\x21-\x7e]/.test(key)) fail("key")
   if ("protocol" in entry && !["chat", "list", "deeplx"].includes(String(entry.protocol))) fail("params")
+  if ("prompt" in entry && String(entry.prompt ?? "").length > 4000) fail("params")
   return { ...entry, url: u.href, model, key }
 }
 export function resolveAPI(service: Service) {

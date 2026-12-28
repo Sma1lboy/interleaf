@@ -68,14 +68,22 @@ export interface Endpoint {
 }
 export interface Service extends Endpoint {
   protocol: Protocol
+  // Only what the user wrote. Without it the built-in prompt applies, so later improvements reach everyone.
+  prompt?: string
 }
 export function sameEndpoint(
-  a: (Endpoint & { protocol?: Protocol }) | null,
-  b: (Endpoint & { protocol?: Protocol }) | null,
+  a: (Endpoint & Partial<Service>) | null,
+  b: (Endpoint & Partial<Service>) | null,
 ) {
   return (
     a === b ||
-    (!!a && !!b && a.protocol === b.protocol && a.url === b.url && a.model === b.model && a.key === b.key)
+    (!!a &&
+      !!b &&
+      a.protocol === b.protocol &&
+      a.prompt === b.prompt &&
+      a.url === b.url &&
+      a.model === b.model &&
+      a.key === b.key)
   )
 }
 export interface Settings {
@@ -85,6 +93,8 @@ export interface Settings {
   speech: Endpoint | null
   prefs: Preferences
 }
+// The best value in two public comparisons and in our own trial, 2026-12-27. See docs/models.md.
+export const defaultModel = { url: "https://api.openai.com/v1", model: "gpt-6-luna" }
 export const localService: Service = {
   url: "http://127.0.0.1:3425/v1",
   model: "auto/gpt-6-luna",

@@ -223,6 +223,16 @@ textarea {
 .field {
   height: 40px;
 }
+.prompt-text {
+  display: block;
+  height: 210px;
+  padding-block: 10px;
+  resize: vertical;
+}
+.prompt-text:focus {
+  outline: 2px solid var(--mark);
+  outline-offset: -1px;
+}
 select {
   appearance: none;
   text-overflow: ellipsis;

@@ -50,9 +50,9 @@ On Windows and Linux the shortcuts are `Alt + Shift + A` and `Alt + Shift + C`. 
 
 ## The button on the page
 
-- Click it to translate. Click while it works to cancel. Point at it to open captions and the panel, or to hide it on this site. On a touch screen, press and hold.
+- Click it to translate. Click while it works to cancel. Point at it to open captions and the panel, or to hide it on this site or on all sites. On a touch screen, press and hold.
 - Drag it up or down. It remembers its height. With a keyboard, use `Tab`, `↑`, `↓`, `Enter` and `Esc`. It stays out of full-screen video and print.
-- To bring it back on a site, click the toolbar icon and choose **Show button on this site**. **Input & appearance** turns it on or off everywhere.
+- To bring it back on a site, click the toolbar icon and choose **Show button on this site**. **Input & appearance** in Settings turns it on or off everywhere.
 
 ## Free services
 
@@ -67,7 +67,7 @@ None of these needs an API key. Selecting one does nothing until you click **Sav
 
 ## Your own API
 
-Under **My API**, enter an address, a model and a key. Leave the key empty for a local server that needs none, such as Ollama or LM Studio.
+Under **My API**, enter an address, a model and a key. The form starts with OpenAI and `gpt-6-luna`, so with an OpenAI key you only paste the key. [Why this model](docs/models.md) (in Chinese). **Translation prompt** lets you change how it translates, for example with a list of terms. Leave the key empty for a local server that needs none, such as Ollama or LM Studio.
 
 | Protocol          | What to enter                                                                                                                                      |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -198,3 +198,47 @@ test("a selected paragraph is prefilled but not sent until the user translates",
     await h.close()
   }
 })
+test("a new user gets the default model, and an edited prompt is sent, kept and restored", async () => {
+  const h = await rig("/")
+  try {
+    const p = await h.open()
+    const model = p.getByLabel("模型", { exact: true })
+    await expect(model).toHaveValue("gpt-6-luna")
+    await expect(p.getByLabel("API Endpoint", { exact: true })).toHaveValue("https://api.openai.com/v1")
+    await shot(p, "default-model")
+    await p.getByRole("button", { name: "保存", exact: true }).click()
+    await expect(p.locator(".notice")).toContainText("API Key")
+    expect((await h.saved())?.service ?? null).toBeNull()
+    const heading = p.locator("summary", { hasText: "翻译提示词" })
+    await expect(heading).toContainText("默认")
+    await heading.click()
+    const prompt = p.getByLabel("提示词", { exact: true })
+    await expect(prompt).toHaveValue(/professional translator/)
+    await prompt.fill("Translate into {{to}} for a sailing magazine.")
+    await shot(p, "prompt")
+    await p.getByRole("button", { name: "返回接口设置" }).click()
+    await expect(heading).toContainText("已修改")
+    await configure(p, h.host.origin + "/v1")
+    expect((await h.saved()).service?.prompt).toBe("Translate into {{to}} for a sailing magazine.")
+    await h.worker.evaluate(() => {
+      const seen: string[] = []
+      const original = fetch
+      globalThis.fetch = (input, init) => (seen.push(String(init?.body)), original(input, init))
+      ;(globalThis as unknown as { seen: string[] }).seen = seen
+    })
+    await p.locator(".translate-action").click()
+    await expect(h.page.locator("[data-rove-translate=line]").first()).toBeVisible()
+    const bodies = await h.worker.evaluate(() => (globalThis as unknown as { seen: string[] }).seen)
+    expect(bodies[0]).toContain("Translate into Simplified Chinese for a sailing magazine.")
+    expect(bodies[0]).toContain("JSON array of strings")
+    const q = await h.open()
+    await q.getByRole("button", { name: "设置", exact: true }).click()
+    await q.locator("summary", { hasText: "翻译提示词" }).click()
+    await q.getByRole("button", { name: "恢复默认" }).click()
+    await expect(q.getByLabel("提示词", { exact: true })).toHaveValue(/professional translator/)
+    await q.getByRole("button", { name: "保存", exact: true }).click()
+    await expect.poll(async () => "prompt" in (await h.saved()).service!).toBe(false)
+  } finally {
+    await h.close()
+  }
+})

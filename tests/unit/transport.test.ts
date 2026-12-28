@@ -2,7 +2,7 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import { endpointURL, normalize, originPermission, resolveAPI, speechURL } from "../../src/core/endpoint"
 import { requestFor, readTranslations, parseLines, type Payload } from "../../src/background/transport"
-import { localService, type Service } from "../../src/core/model"
+import { defaultModel, localService, sameEndpoint, type Service } from "../../src/core/model"
 const config: Service = { ...localService, url: "https://api.example.test/v1/", key: "test123" }
 const payload: Payload = { purpose: "page", from: "auto", to: "zh-CN", texts: ["One", "Two"] }
 test("only HTTPS or loopback, keep credentials out of URLs", () => {
@@ -61,6 +61,26 @@ test("each protocol carries only its own shape and keeps the API key in headers"
   })
   const dx = requestFor({ ...config, protocol: "deeplx" }, payload)
   assert.deepEqual(JSON.parse(dx.body), { text: "One", source_lang: "auto", target_lang: "ZH" })
+})
+test("the user's prompt replaces the wording, never the answer format, and known models skip thinking", () => {
+  const payload: Payload = { from: "auto", to: "zh-CN", texts: ["One"], purpose: "caption" }
+  const system = (service: Service) => JSON.parse(requestFor(service, payload).body).messages[0].content
+  assert.match(
+    system(config),
+    /professional translator\. Translate from the original language to Simplified Chinese/,
+  )
+  const own = system({ ...config, prompt: "Translate {{from}} to {{to}} like a pirate." })
+  assert.match(own, /^Translate the original language to Simplified Chinese like a pirate\.\n/)
+  assert.doesNotMatch(own, /professional translator|\{\{/)
+  assert.match(own, /JSON array of strings in the same order/)
+  assert.throws(() => normalize({ ...config, prompt: "x".repeat(4001) }), /params/)
+  assert.ok(!sameEndpoint(config, { ...config, prompt: "x" }))
+  const body = (url: string, model: string) => JSON.parse(requestFor({ ...config, url, model }, payload).body)
+  assert.equal(body(defaultModel.url, defaultModel.model).reasoning_effort, "none")
+  assert.deepEqual(body(defaultModel.url + "/responses", defaultModel.model).reasoning, { effort: "none" })
+  assert.deepEqual(body("https://api.deepseek.com", "deepseek-flash").thinking, { type: "disabled" })
+  for (const other of [body(defaultModel.url, "gpt-4o"), body("https://example.test/v1", defaultModel.model)])
+    assert.deepEqual(Object.keys(other), ["model", "messages", "stream"])
 })
 test("read provider envelopes, fenced JSON and single answers", () => {
   const rows = ["一", "二"]
