@@ -351,6 +351,65 @@ test("a user's new track remains selected after captions stop", async () => {
     await h.close()
   }
 })
+test("a caption that keeps growing keeps its translation, and a slow or failed one says so", async () => {
+  const h = await rig("/watch?kind=youtube")
+  try {
+    await configure(await h.open(), h.host.origin + "/v1")
+    h.host.state.custom = (s) => "译:" + s
+    h.host.state.delay = 700
+    const p = await h.open()
+    await p.getByRole("switch", { name: "视频字幕" }).click()
+    const screen = await visible(h.page)
+    await expect.poll(screen).toContain("译:Spring is in the air.")
+    // One more word every 250 ms: no answer ever matches the words that are on screen by then.
+    await h.page.locator(".ytp-caption-segment").evaluate((n) => {
+      const words =
+        "today we will learn how the river moves the old mill and why it never stops at night".split(" ")
+      let i = 0
+      n.textContent = words[i]
+      setInterval(() => i < words.length - 1 && (n.textContent += " " + words[++i]), 250)
+    })
+    await expect.poll(screen, { timeout: 3500, intervals: [50] }).toMatch(/译:today/)
+    for (let i = 0; i < 6; i++) {
+      expect(await screen()).toMatch(/译:today/)
+      await h.page.waitForTimeout(150)
+    }
+    await expect.poll(screen).toMatch(/译:today .* at night/)
+    h.host.state.status = 500
+    await h.page.locator(".ytp-caption-segment").evaluate((n) => (n.textContent = "Someone closed the door."))
+    await expect.poll(screen, { timeout: 15000 }).toContain("译文暂时取不到")
+  } finally {
+    await h.close(false)
+  }
+})
+test("YouTube's control bar gets a captions switch that survives full screen", async () => {
+  const h = await rig("/")
+  try {
+    await h.ctx.route("https://www.youtube.com/**", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: `<!doctype html><div id="movie_player" class="html5-video-player" style="position:relative;width:900px;height:500px;background:#333"><video src="${h.host.origin}/movie.webm" style="width:900px;height:500px"></video>
+          <div class="ytp-caption-window-container"><span class="ytp-caption-segment">Spring is in the air.</span></div>
+          <div class="ytp-right-controls" style="position:absolute;bottom:0;right:0;display:flex;height:40px"><button class="ytp-subtitles-button" aria-pressed="true">CC</button></div></div>`,
+      }),
+    )
+    await configure(await h.open(), h.host.origin + "/v1")
+    await h.page.goto("https://www.youtube.com/watch?v=test")
+    await h.page.bringToFront()
+    const bar = h.page.locator("[data-rove-translate=bar]")
+    await expect(bar).toBeVisible()
+    expect(await bar.evaluate((n) => n.nextElementSibling!.className)).toBe("ytp-subtitles-button")
+    await h.page.locator("#movie_player").evaluate((n) => n.requestFullscreen())
+    await expect(h.page.locator("[data-rove-translate=float]")).toHaveCount(0)
+    const screen = await visible(h.page)
+    await bar.click()
+    await expect.poll(screen).toContain("空气里有了春天的气息。")
+    await bar.click()
+    await expect.poll(screen).not.toContain("空气里有了春天的气息。")
+  } finally {
+    await h.close(false)
+  }
+})
 test("a rolling DOM caption settles before submission, even when many words arrive together", async () => {
   const h = await rig("/watch?kind=youtube")
   try {

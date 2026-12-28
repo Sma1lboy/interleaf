@@ -6,6 +6,7 @@ import { compactPaths, div, el, mark, span, strokeIcon } from "../ui/controls"
 import tokens from "../ui/tokens.css"
 import glass from "../ui/glass.css"
 import styles from "./float.css"
+import { playerBar, waitingForCaptions } from "./player-bar"
 import { observeReading } from "./reading-state"
 
 const request = <T = void>(intent: FloatIntent) => send<T>({ kind: "float", intent })
@@ -22,7 +23,12 @@ function install() {
     pending = busy
     ui?.progress(busy)
   })
+  const bar = playerBar((next) => {
+    activity = { ...activity, ...next }
+    render()
+  })
   function render() {
+    if (config) bar?.(config, activity)
     if (
       !config?.enabled ||
       config.hidden ||
@@ -274,13 +280,7 @@ function install() {
         if (result) {
           activity = { ...activity, ...result }
           render()
-          if (result.waiting)
-            message(
-              tr(
-                "等待字幕。可在扩展面板导入字幕或开启转写。",
-                "Waiting for captions. Import a file or start transcription in the panel.",
-              ),
-            )
+          if (result.waiting) message(waitingForCaptions(tr))
         }
         if (
           op === "panel" ||

@@ -7,6 +7,11 @@ const extra = `
  .target:not(:empty){font-size:1em;font-weight:600;letter-spacing:.005em}
  .source:only-child,.source:has(+.target:empty){font-size:.9em;color:#fff}
  .source:not(:empty)+.target:not(:empty){margin-top:.1em}
+ .caption.waiting .source{font-size:.72em;color:rgb(255 255 255/.86)}
+ .caption.waiting .target{display:grid;place-items:center;height:1.34em;margin-top:.1em}
+ .waiting .target:after{content:"";width:3.4em;height:3px;border-radius:2px;background:#8cc4ff}
+ .waiting.failed .target:after{content:attr(data-note);width:auto;height:auto;background:none;font-size:.62em;font-weight:450;color:#ffd08a}
+ @media (prefers-reduced-motion:no-preference){.waiting:not(.failed) .target:after{animation:write 1.25s .25s cubic-bezier(.4,0,.2,1) infinite both}@keyframes write{0%{transform:scaleX(0);transform-origin:left}45%,55%{transform:none;transform-origin:left}56%{transform:none;transform-origin:right}100%{transform:scaleX(0);transform-origin:right}}}
  .control{position:fixed;pointer-events:auto;display:flex;align-items:center;gap:8px;font-size:13px;color:#fff;background:rgb(8 16 25/.68);backdrop-filter:blur(14px) saturate(1.3);box-shadow:inset 0 0 0 1px rgb(255 255 255/.12),0 6px 18px -6px rgb(5 12 20/.5);border-radius:var(--radius-sm);padding:4px 4px 4px 13px}
  .control:before{content:"";width:7px;height:7px;background:#8cc4ff;border-radius:50%}
  .control button{color:#fff;background:rgb(255 255 255/.14)}
@@ -39,6 +44,7 @@ export class SubtitleOverlay {
     this.ui = new Surface(prefs, extra)
     this.original.dir = this.translation.dir = "auto"
     this.translation.lang = prefs.to
+    this.translation.dataset.note = localize(prefs.locale)("译文暂时取不到", "Translation unavailable")
     this.box.append(this.original, this.translation)
     this.box.hidden = true
     this.ctrl.hidden = !stopAudio
@@ -91,11 +97,20 @@ export class SubtitleOverlay {
     this.ctrl.style.top = Math.max(12, top + 12) + "px"
     this.ctrl.style.left = Math.max(12, left + 12) + "px"
   }
-  show(source: string, target: string) {
+  // The empty line keeps its height while a translation is on the way, so the original does not jump.
+  show(source: string, target: string, state: "" | "pending" | "failed" = "") {
     const from = this.prefs.display === "translated" && target ? "" : source
     const to = source === target && from ? "" : target
-    if (this.original.textContent === from && this.translation.textContent === to) return
-    this.units = [widthOf(from), widthOf(to)]
+    if (
+      this.original.textContent === from &&
+      this.translation.textContent === to &&
+      this.box.dataset.state === state
+    )
+      return
+    this.box.dataset.state = state
+    this.box.classList.toggle("waiting", !!state)
+    this.box.classList.toggle("failed", state === "failed")
+    this.units = [widthOf(from), state ? 1 : widthOf(to)]
     this.box.scrollTop = 0
     this.original.textContent = from
     this.translation.textContent = to

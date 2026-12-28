@@ -39,12 +39,12 @@ To update, build again, click the reload icon for Interleaf on the extensions pa
 
 ## Everyday use
 
-| Where      | How                                                                                                                                                                                                                                                |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Webpages   | Click **Translate page** or press `⌥ ⇧ A`. Switch between **Bilingual** and **Translation only** at any time. To translate only a selection, right-click it.                                                                                       |
-| Text boxes | Press Space three times quickly. Your text is replaced with the translation. Press `Esc` or keep typing to cancel, or click **Undo** afterwards. Set a fixed language under **Input & appearance**. Password and one-time-code fields are skipped. |
-| PDFs       | Click **Side-by-side PDF** and drop in a file, or open a PDF in Chrome and translate it from the toolbar icon. The original is on the left and the translation on the right, and both scroll and zoom together. Click a passage to compare it.     |
-| Videos     | Start the video and turn on **Captions**, or press `⌥ ⇧ C`. Interleaf reads the player's captions. You can also load an SRT or WebVTT file, or transcribe the sound.                                                                               |
+| Where      | How                                                                                                                                                                                                                                                                          |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Webpages   | Click **Translate page** or press `⌥ ⇧ A`. Switch between **Bilingual** and **Translation only** at any time. To translate only a selection, right-click it.                                                                                                                 |
+| Text boxes | Press Space three times quickly. Your text is replaced with the translation. Press `Esc` or keep typing to cancel, or click **Undo** afterwards. Set a fixed language under **Input & appearance**. Password and one-time-code fields are skipped.                           |
+| PDFs       | Click **Side-by-side PDF** and drop in a file, or open a PDF in Chrome and translate it from the toolbar icon. The original is on the left and the translation on the right, and both scroll and zoom together. Click a passage to compare it.                               |
+| Videos     | Start the video and turn on **Captions**, or press `⌥ ⇧ C`. Interleaf reads the player's captions. On YouTube there is also a button in the player's control bar, next to CC, and it works in full screen. You can also load an SRT or WebVTT file, or transcribe the sound. |
 
 On Windows and Linux the shortcuts are `Alt + Shift + A` and `Alt + Shift + C`. Change them at `chrome://extensions/shortcuts`.
 

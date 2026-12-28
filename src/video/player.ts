@@ -8,6 +8,18 @@ import { Timeline } from "./timeline"
 
 const pageURL = () => location.href.split("#")[0]
 
+// Automatic captions grow word by word, then drop their first line. Is `next` still the same speech as `prev`?
+export function continues(prev: string, next: string) {
+  if (!prev) return false
+  for (let at = 0; ;) {
+    const tail = prev.slice(at)
+    if (next.startsWith(tail) && (!at || tail.length >= 6)) return true
+    const gap = prev.indexOf(" ", at)
+    if (gap < 0) return false
+    at = gap + 1
+  }
+}
+
 export class Captions {
   private abort = new AbortController()
   private mediaAbort?: AbortController
@@ -23,6 +35,9 @@ export class Captions {
   private failures = new Map<string, number>()
   private current = ""
   private active: string[] = []
+  // The latest translation of a line that is still growing. It stays up until a fuller one arrives.
+  private carry = { source: "", target: "", serial: 0 }
+  private serial = 0
   private hide: Mask = new Mask()
   private dom?: MutationObserver
   private domRoot?: ParentNode
@@ -283,8 +298,18 @@ export class Captions {
     for (const text of lines) void this.translate(text)
   }
   private paint() {
-    const target = this.active.map((text) => this.cache.get(text) ?? "")
-    this.overlay?.show(this.current, target.every(Boolean) ? target.join("\n") : "")
+    const missing = this.active.filter((text) => !this.cache.has(text))
+    if (!missing.length) {
+      this.overlay?.show(this.current, this.active.map((text) => this.cache.get(text)).join("\n"))
+      return
+    }
+    if (this.source === "dom" && continues(this.carry.source, this.current)) {
+      this.overlay?.show(this.current, this.carry.target)
+      return
+    }
+    const waiting = missing.filter((text) => readable(text) && !isTarget(text, this.prefs))
+    const failed = waiting.some((text) => (this.failures.get(text) ?? 0) > Date.now())
+    this.overlay?.show(this.current, "", failed ? "failed" : waiting.length ? "pending" : "")
   }
   private async translate(text: string) {
     if (
@@ -295,6 +320,7 @@ export class Captions {
     )
       return
     this.inFlight.add(text)
+    const serial = ++this.serial
     try {
       const value =
         !readable(text) || isTarget(text, this.prefs)
@@ -305,13 +331,16 @@ export class Captions {
       this.failures.delete(text)
       this.error = undefined
       if (this.cache.size > 900) this.cache.delete(this.cache.keys().next().value!)
-      if (this.active.includes(text)) this.paint()
+      if (this.source === "dom" && serial > this.carry.serial && continues(text, this.current))
+        this.carry = { source: text, target: value, serial }
+      if (this.active.includes(text) || this.carry.serial === serial) this.paint()
     } catch (e) {
       if (this.abort.signal.aborted) return
       this.failures.set(text, Date.now() + 15000)
       if (this.failures.size > 128) this.failures.delete(this.failures.keys().next().value!)
       if (!this.error) this.notify(codeOf(e))
       this.error = codeOf(e)
+      if (this.active.includes(text)) this.paint()
     } finally {
       this.inFlight.delete(text)
     }
