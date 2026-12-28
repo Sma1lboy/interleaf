@@ -27,6 +27,30 @@ test("skip form controls, code, hidden nodes and same-language text; preserve in
     await h.close()
   }
 })
+test("tags that draw nothing do not cut a sentence into pieces", async () => {
+  const h = await rig()
+  try {
+    // The shape of the first paragraph of en.wikipedia.org/wiki/Train.
+    const inside =
+      'A <b>train</b> (from <span><i lang="fro">trahiner</i></span><link rel="mw:PageProp/Category" href="./Category:A">, from <span><i lang="la">trahere</i></span><style>.x{color:red}</style><meta property="x" content="y">, "to pull") is a series of vehicles.'
+    h.host.pages.set("/wiki", html(`<main><p id="lead">${inside}</p></main>`))
+    await h.goto("/wiki")
+    const original = await h.page.locator("#lead").innerHTML()
+    const p = await h.open()
+    await configure(p, h.host.origin + "/v1")
+    await p.locator(".translate-action").click()
+    await expect(h.page.locator("#lead " + out)).toHaveCount(1)
+    const sent = h.host.calls.flatMap((c) => c.texts).filter((t) => t.includes("trahiner"))
+    expect(sent.map((t) => t.replace(/⟦\/?\d+⟧/g, ""))).toEqual([
+      'A train (from trahiner, from trahere, "to pull") is a series of vehicles.',
+    ])
+    await p.locator(".translate-action").click()
+    await expect(h.page.locator(out)).toHaveCount(0)
+    expect(await h.page.locator("#lead").innerHTML()).toBe(original)
+  } finally {
+    await h.close()
+  }
+})
 test("live changes, replaced nodes and open shadow DOM do not duplicate translations", async () => {
   const h = await rig()
   try {

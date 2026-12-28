@@ -13,6 +13,8 @@ const inlines = new Set(
     " ",
   ),
 )
+// Wikipedia puts category links and template styles between the words of a sentence. They draw nothing.
+const unseen = new Set("LINK META STYLE SCRIPT TEMPLATE".split(" "))
 const format = new Set("A B EM I STRONG S DEL INS SUB SUP MARK U".split(" "))
 const skip = [
   "[hidden]",
@@ -254,6 +256,7 @@ export function paragraphs(owner: HTMLElement, prefs: Preferences) {
     nodes = []
   }
   for (const child of owner.childNodes) {
+    if (child instanceof Element && unseen.has(child.tagName)) continue
     if (groupable(child)) nodes.push(child)
     else finish()
   }
