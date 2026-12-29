@@ -232,6 +232,7 @@ export async function configure(
   options: { speech?: string; model?: string; key?: string; protocol?: string } = {},
 ) {
   if (await p.locator(".tools").count()) await p.getByRole("button", { name: "设置", exact: true }).click()
+  await p.getByRole("button", { name: "我的 API", exact: true }).click()
   if (options.protocol) await p.getByLabel("接口协议").selectOption(options.protocol)
   await p.getByLabel("API Endpoint", { exact: true }).fill(origin)
   if (!options.protocol || options.protocol === "chat")

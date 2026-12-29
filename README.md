@@ -9,7 +9,7 @@
 
 When you read a foreign webpage, PDF or video, Interleaf puts the translation next to the original, so you don't have to copy text into another tab. Click the button on the right edge of the page to translate it. Click again to get the original page back. It is a Chrome extension and covers 31 languages.
 
-Use a free service such as Google or MyMemory, or enter your own API. There is no account, subscription, advertising or analytics. Your browser sends the text straight to the service you chose. We don't run a server in between.
+Use Chrome’s built-in translator, a free service such as Google or MyMemory, or enter your own API. There is no account, subscription, advertising or analytics. Your browser sends the text straight to the service you chose. We don't run a server in between.
 
 The interface is in Chinese in a Chinese browser and in English in any other. You can change it in Settings.
 
@@ -32,7 +32,7 @@ npm run build
 
 1. Open `chrome://extensions` and turn on Developer mode.
 2. Click **Load unpacked** and choose the new `dist` folder.
-3. Reload any page that was already open and click the Interleaf button on the right. The first click opens the settings. Choose **Free**, then **Google**, and click **Save**.
+3. Reload any page that was already open and click the Interleaf button on the right. The first click opens the settings. **Chrome** is already chosen: click **Save** and it translates on your computer.
 4. Interleaf translates into Simplified Chinese at first. Click its toolbar icon and pick your own language.
 5. Click the button on the page again. Translations appear below the original text.
 
@@ -59,14 +59,15 @@ On Windows and Linux the shortcuts are `Alt + Shift + A` and `Alt + Shift + C`. 
 
 ## Free services
 
-None of these needs an API key. Selecting one does nothing until you click **Save**. The service you save receives the text you translate, and Interleaf never switches to another one by itself.
+None of these needs an API key. Selecting one does nothing until you click **Save**. The service you save receives the text you translate. When Google limits you, Chrome’s translator fills in on your computer. Interleaf never sends your text to a service you did not choose.
 
-| Service        | Notes                                                                                                                                  |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Google         | An [unofficial web endpoint](https://cors.dev/guides/free-translation-api). It can be rate-limited or change.                          |
-| MyMemory       | Good for short text. [5,000 characters a day](https://mymemory.translated.net/doc/usagelimits.php) without an account.                 |
-| Apertium       | Nine language pairs, including English and Spanish. No Chinese.                                                                        |
-| Bilibili Index | Chinese and English only. It needs a small helper running on your computer. See the [helper notes](docs/index-helper.md) (in Chinese). |
+| Service        | Notes                                                                                                                                                                                    |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Chrome         | The default. Translates on your computer, with no limit. Needs desktop Chrome 138 or later and downloads each language once. Plain translations, weak for Japanese. No Persian or Malay. |
+| Google         | An [unofficial web endpoint](https://cors.dev/guides/free-translation-api). It can be rate-limited or change.                                                                            |
+| MyMemory       | Good for short text. [5,000 characters a day](https://mymemory.translated.net/doc/usagelimits.php) without an account.                                                                   |
+| Apertium       | Nine language pairs, including English and Spanish. No Chinese.                                                                                                                          |
+| Bilibili Index | Chinese and English only. It needs a small helper running on your computer. See the [helper notes](docs/index-helper.md) (in Chinese).                                                   |
 
 ## Your own API
 

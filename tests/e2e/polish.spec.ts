@@ -202,6 +202,7 @@ test("a new user gets the default model, and an edited prompt is sent, kept and 
   const h = await rig("/")
   try {
     const p = await h.open()
+    await p.getByRole("button", { name: "我的 API", exact: true }).click()
     const model = p.getByLabel("模型", { exact: true })
     await expect(model).toHaveValue("gpt-6-luna")
     await expect(p.getByLabel("API Endpoint", { exact: true })).toHaveValue("https://api.openai.com/v1")

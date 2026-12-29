@@ -9,6 +9,7 @@ import {
   type Endpoint,
   type Preferences,
 } from "../core/model"
+import { translateWithStandIn } from "./transport"
 import { TranslationQueue } from "./queue"
 
 const ready = chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" })
@@ -57,7 +58,7 @@ export function getQueue(): Promise<TranslationQueue> {
     if (!service) fail("config")
     await allowed(service)
     if (generation !== version) fail("canceled")
-    return (queue = new TranslationQueue(service))
+    return (queue = new TranslationQueue(service, translateWithStandIn))
   })().finally(() => {
     if (generation === version) opening = undefined
   })

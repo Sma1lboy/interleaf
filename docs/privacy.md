@@ -1,6 +1,6 @@
 # Interleaf 隐私政策 / Privacy Policy
 
-生效日期 / Effective date: 2026-12-27
+生效日期 / Effective date: 2026-12-28
 
 ## 中文
 
@@ -18,10 +18,11 @@ Interleaf 只在你主动发起翻译操作后处理当前内容：
 
 请求只发往你在扩展设置中明确保存的目标地址，不经过开发者中转：
 
-- **免费接口**：由你手动勾选保存后生效，固定发往对应服务商（Google `translate.googleapis.com`、MyMemory `api.mymemory.translated.net`、Apertium `www.apertium.org`，或你本机运行的 `http://127.0.0.1:8788`）。
+- **Chrome 本机翻译**：由 Chrome 在你的电脑上完成，文字不离开这台电脑。每种语言第一次使用时，Chrome 会从 Google 下载语言包。
+- **其他免费接口**：由你手动勾选保存后生效，固定发往对应服务商（Google `translate.googleapis.com`、MyMemory `api.mymemory.translated.net`、Apertium `www.apertium.org`，或你本机运行的 `http://127.0.0.1:8788`）。
 - **我的 API**：发往你填写的 OpenAI 兼容接口、自定义翻译接口、DeepLX 地址或本机地址（如 Ollama / LM Studio）。
 
-请求不携带网页 Cookie 或 Referer，不自动切换服务商，也不跟随重定向。
+请求不携带网页 Cookie 或 Referer，不自动切换到另一家服务商，也不跟随重定向。Google 免费接口限流或连不上时，如果本机已有对应语言包，会暂时改用 Chrome 本机翻译。
 
 开启视频字幕后，如果播放器提供了完整字幕，扩展会从当前位置起把后面的字幕陆续发给翻译接口，而不只是正在显示的那一句。在 YouTube 上，扩展会向 YouTube 重新读取一次播放器已请求过的字幕文件。处理敏感内容前，请确认你所选翻译或转写服务商的隐私政策。
 
@@ -57,10 +58,11 @@ Interleaf only processes content when you explicitly trigger a translation actio
 
 Requests go directly from your browser to the endpoint you saved in Settings, with no developer proxy:
 
-- **Free endpoints** (only after you select and save one): Google (`translate.googleapis.com`), MyMemory (`api.mymemory.translated.net`), Apertium (`www.apertium.org`), or your own local helper (`http://127.0.0.1:8788`).
+- **Chrome’s built-in translator**: Chrome does the work on your computer and the text does not leave it. Chrome downloads a language pack from Google the first time each language is used.
+- **Other free endpoints** (only after you select and save one): Google (`translate.googleapis.com`), MyMemory (`api.mymemory.translated.net`), Apertium (`www.apertium.org`), or your own local helper (`http://127.0.0.1:8788`).
 - **My API**: Your own OpenAI-compatible endpoint, custom translation endpoint, DeepLX URL, or local server (such as Ollama or LM Studio).
 
-Requests omit page cookies and referrers (`credentials: "omit"`, `referrerPolicy: "no-referrer"`), disallow redirects, and never silently fall back to another provider.
+Requests omit page cookies and referrers (`credentials: "omit"`, `referrerPolicy: "no-referrer"`), disallow redirects, and never fall back to another provider. When the free Google endpoint limits or cannot be reached, Chrome’s built-in translator on your computer fills in if the language pack is already there.
 
 When video captions are on and the player has the full captions, Interleaf sends the captions from the current position to the end to your translation service, a few lines at a time, and not only the line on screen. On YouTube, Interleaf reads the caption file that the player has already requested from YouTube once more.
 

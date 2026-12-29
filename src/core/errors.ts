@@ -18,6 +18,14 @@ const detailErrors = {
     "Free service unavailable. Retry later or switch services.",
   ],
   quota: ["免费额度已用完，请稍后再试或手动切换。", "Free quota exhausted. Retry later or switch services."],
+  pack: [
+    "这种语言还没下载。点浏览器工具栏里的 Interleaf 下载。",
+    "This language is not downloaded yet. Click Interleaf in the toolbar to get it.",
+  ],
+  noLocal: [
+    "这个 Chrome 没有本机翻译，请更新 Chrome 或换一个接口。",
+    "This Chrome has no built-in translator. Update Chrome or choose another service.",
+  ],
   pair: [
     "当前接口不支持这组语言，请更换语言或接口。",
     "Choose a supported language pair or another service.",

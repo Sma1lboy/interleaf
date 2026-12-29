@@ -11,6 +11,7 @@ import {
   type FreeSource,
 } from "../core/free"
 import { explain, fail } from "../core/errors"
+import { downloadPack, firstPack, hasTranslator, packState } from "../core/local"
 import { defaultPrompt } from "../core/prompt"
 import {
   defaultModel,
@@ -109,8 +110,10 @@ export function showSettings({ container, info, back, complete, speech = false }
   const blankCustom: Service = { protocol: "chat", ...defaultModel, key: "" }
   const stored = info.service && !isFree(info.service.protocol) ? info.service : (info.custom ?? blankCustom)
   const initial = info.service?.protocol
-  let free = isFree(initial)
-  let selected: FreeSource = isFree(initial) ? initial : "google"
+  // Someone new can start without a key, an account or a limit.
+  const fresh = !info.service && !info.custom && hasTranslator()
+  let free = isFree(initial) || fresh
+  let selected: FreeSource = isFree(initial) ? initial : fresh ? "chrome" : "google"
   const standardPair = info.previousPair ?? { from: prefs.from, to: prefs.to }
   const limitedPair = selectApertiumPair(prefs)
   const draft = { ...prefs }
@@ -232,6 +235,7 @@ export function showSettings({ container, info, back, complete, speech = false }
   radios.role = "radiogroup"
   radios.ariaLabel = tr("免费翻译接口", "Free services")
   const captions: Record<FreeSource, string> = {
+    chrome: tr("在本机翻译 · 不限量", "On this computer · no limit"),
     google: tr("网页接口 · 非官方", "Unofficial web API"),
     mymemory: tr("每日 5,000 字符", "5,000 chars/day"),
     apertium: tr("部分语种 · 无中文", "Limited · no Chinese"),
@@ -251,9 +255,18 @@ export function showSettings({ container, info, back, complete, speech = false }
         paintSource()
       }
     }
-    radios.append(
-      el("label", "service-option", radio, div("lines", span("", item.name), span("meta", captions[id]))),
-    )
+    if (id === "chrome")
+      void packState({ from: "en", to: "es" }).then((state) => {
+        if (state !== "unavailable") return
+        radio.disabled = true
+        captionText.textContent = tr("需要较新的电脑版 Chrome", "Needs a recent desktop Chrome")
+        if (selected !== "chrome") return
+        selected = "google"
+        radios.querySelector<HTMLInputElement>("[value=google]")!.checked = true
+        paintSource()
+      })
+    const captionText = span("meta", captions[id])
+    radios.append(el("label", "service-option", radio, div("lines", span("", item.name), captionText)))
   }
   const pairs = apertiumLanguages.flatMap((from) =>
     apertiumSources(from).map(
@@ -282,15 +295,27 @@ export function showSettings({ container, info, back, complete, speech = false }
     const limited = free && selected === "apertium"
     Object.assign(draft, limited ? limitedPair : standardPair)
     directionRow.hidden = !limited
-    const name = new URL(freeSources[selected].url).hostname
+    const name = selected === "chrome" ? "" : new URL(freeSources[selected].url).hostname
     freeNote.replaceChildren(
       span(
         "destination",
-        tr("原文发往 ", "Text goes to ") + (selected === "index" ? "index-translate.bilibili.com" : name),
+        selected === "chrome"
+          ? tr("原文不离开这台电脑。", "Text stays on this computer.")
+          : tr("原文发往 ", "Text goes to ") + (selected === "index" ? "index-translate.bilibili.com" : name),
       ),
       selected === "index"
         ? tr("先双击 Start-Index.command 启动本机助手。", "Start the helper with Start-Index.command.")
-        : tr("无需密钥。遇到限流时不会自动切换。", "No key or automatic fallback. Limits may apply."),
+        : selected === "chrome"
+          ? tr(
+              "每种语言第一次用时要下载。译文比较直白，日语容易译错。",
+              "Each language is downloaded on first use. Translations are plain, and Japanese is often wrong.",
+            )
+          : selected === "google"
+            ? tr(
+                "无需密钥。限流时暂用 Chrome 本机翻译。",
+                "No key. Chrome’s own translator fills in when Google limits you.",
+              )
+            : tr("无需密钥。遇到限流时不会自动切换。", "No key or automatic fallback. Limits may apply."),
     )
     inputRow.hidden = limited
     fixedInput.hidden = !limited
@@ -470,6 +495,11 @@ export function showSettings({ container, info, back, complete, speech = false }
     test.disabled = save.disabled = true
     try {
       const cfg = service()
+      if (cfg.protocol === "chrome")
+        await downloadPack(
+          testOnly ? { from: "en", to: draft.to === "en" ? "zh-CN" : draft.to } : firstPack(draft),
+          (n) => display(tr("正在下载语言包 ", "Downloading language pack ") + n + "%", "busy"),
+        )
       const asr = testOnly ? null : speechConfig()
       const submittedPrefs = { ...draft }
       display(testOnly ? tr("正在翻译测试句…", "Testing translation…") : tr("正在保存…", "Saving…"), "busy")

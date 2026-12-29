@@ -2,6 +2,8 @@ import type { Language, Pair, Service, Source } from "./model"
 
 // These are fixed destinations. A saved API URL, model or credential is never part of a free request.
 export const freeSources = {
+  // On this computer. It has no address.
+  chrome: { name: "Chrome", url: "", gap: 0, batch: 8 },
   google: {
     name: "Google",
     url: "https://translate.googleapis.com/translate_a/single",

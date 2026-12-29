@@ -90,7 +90,9 @@ async function main(
       const pair =
         svc.protocol === "apertium" && m.prefs
           ? selectApertiumPair(m.prefs)
-          : ({ from: "en", to: "zh-CN" } as const)
+          : svc.protocol === "chrome" && m.prefs
+            ? { from: "en" as const, to: m.prefs.to === "en" ? ("zh-CN" as const) : m.prefs.to }
+            : ({ from: "en", to: "zh-CN" } as const)
       const [answer] = await translate(
         svc,
         { texts: [greetings[pair.from]], ...pair, purpose: "text" },

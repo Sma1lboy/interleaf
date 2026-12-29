@@ -12,6 +12,8 @@ import {
   type Source,
   type Status,
 } from "../core/model"
+import { downloadPack, languageOf, packState, standInKey, wantedKey, type Pack } from "../core/local"
+import { label } from "../core/model"
 import { parseSubtitle } from "../video/timeline"
 import {
   applyTheme,
@@ -72,6 +74,7 @@ function change(changes: Partial<Preferences>) {
   prefsWrites = prefsWrites
     .then(async () => {
       await send({ kind: "prefs", prefs: next })
+      paint()
     })
     .catch(message)
   return prefsWrites
@@ -276,7 +279,70 @@ function main() {
     iconBtn("translate", tr("文本翻译", "Translate text"), textView),
     iconBtn("settings", tr("设置", "Settings"), () => settings()),
   )
-  const page = button("", "primary translate-action", () => void (isPDF ? pdf() : perform({ op: "page" })))
+  // Chrome downloads a language only on a click here, so ask before the page needs it.
+  let missing: Pack | undefined
+  let fetching = false
+  const pack = button("", "quiet full pack", () => void getPack())
+  pack.hidden = true
+  const onDevice = info.service?.protocol === "chrome"
+  function offer(next?: Pack) {
+    if (fetching) return
+    missing = next
+    pack.hidden = !next
+    if (next)
+      pack.textContent =
+        (onDevice
+          ? tr("下载语言包：", "Download ")
+          : tr("Google 限流时备用，下载：", "Spare for when Google is busy: ")) +
+        label(next.from, prefs.locale) +
+        " → " +
+        label(next.to, prefs.locale)
+  }
+  async function getPack(then?: () => void) {
+    if (!missing || fetching) return
+    const { signal } = lifecycle
+    const next = missing
+    message()
+    fetching = pack.disabled = true
+    try {
+      await downloadPack(next, (n) => (pack.textContent = tr("正在下载 ", "Downloading ") + n + "%"))
+      await chrome.storage.session.remove(wantedKey)
+      if (signal.aborted) return
+      fetching = false
+      offer()
+      if (then) then()
+      else if (state.page) void perform({ op: "retry" })
+    } catch (e) {
+      if (!signal.aborted) message(e)
+    } finally {
+      fetching = pack.disabled = false
+      if (!signal.aborted) offer(missing)
+    }
+  }
+  async function checkPacks() {
+    const { signal } = lifecycle
+    const saved = await chrome.storage.session.get([wantedKey, standInKey])
+    let next = saved[wantedKey] as Pack | undefined
+    if (next && next.to !== info.prefs.to && next.to !== info.prefs.inputTo && info.prefs.inputTo !== "smart")
+      next = undefined
+    if (!next && onDevice && !isPDF && !state.page) {
+      const { from, to } = info.prefs
+      const source =
+        from === "auto" ? languageOf(await chrome.tabs.detectLanguage(tabId).catch(() => "")) : from
+      if (source && source !== to) next = { from: source, to }
+    }
+    if (next && !["downloadable", "downloading"].includes(await packState(next))) next = undefined
+    if (signal.aborted) return
+    offer(next)
+    if (info.service?.protocol === "google" && Number(saved[standInKey]) > Date.now())
+      model.firstChild!.textContent = tr("Google 限流，暂用 Chrome", "Google is busy, using Chrome")
+  }
+  const page = button("", "primary translate-action", () => {
+    if (isPDF) return void pdf()
+    const go = () => void perform({ op: "page" })
+    if (missing && onDevice && !state.page) void getPack(go)
+    else go()
+  })
   const view = tr("显示方式", "Page display")
   const display = segmented(
     [
@@ -441,6 +507,7 @@ function main() {
   }
   paint = () => {
     if (panel !== "main") return
+    void checkPacks()
     const title = isPDF
       ? tr("对照翻译 PDF", "Translate PDF")
       : state.page
@@ -496,6 +563,12 @@ function main() {
     const failure = (state.failed && state.error) || state.ccError
     const waiting = state.captions && state.source === "none"
     if (blocked && !isPDF) notice(feedback, explain("noAccess", info.prefs.locale), "warning")
+    else if (failure === "pack")
+      notice(
+        feedback,
+        tr("先下载这种语言，之后不用再下。", "Download this language once to translate it."),
+        "warning",
+      )
     else if (failure) notice(feedback, explain(failure, info.prefs.locale), "error")
     else if (waiting)
       notice(
@@ -525,7 +598,7 @@ function main() {
     file.title = filename
     root.append(file)
   }
-  root.append(languagePair(), page, feedback, tools, errorBox, footer)
+  root.append(languagePair(), page, pack, feedback, tools, errorBox, footer)
   paint()
 }
 async function start() {

@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test"
 import axe from "axe-core"
-import { rig, configure, type Rig } from "./rig"
+import { rig, configure, shot, type Rig } from "./rig"
 import { freeSources, type FreeSource } from "../../src/core/free"
 import { words, html } from "./sample"
 import { floatControls } from "./float-controls"
@@ -13,7 +13,7 @@ type Log = {
   redirect?: string
   referrer?: string
 }
-type State = { log: Log[]; mode: "ok" | "quota" | "offline" | "malformed" }
+type State = { log: Log[]; mode: "ok" | "quota" | "limited" | "offline" | "malformed" }
 type TestWorker = typeof globalThis & { fixture: State }
 const btn = (p: Page, name: string) => p.getByRole("button", { name, exact: true })
 const out = "[data-rove-translate=line]"
@@ -39,6 +39,7 @@ async function mock(h: Rig) {
           referrer: init?.referrerPolicy,
         })
         if (state.mode === "offline") throw new TypeError("offline")
+        if (state.mode === "limited") return new Response("", { status: 429 })
         if (state.mode === "malformed") return new Response("<html>private provider error</html>")
         if (state.mode === "quota")
           return Response.json({
@@ -358,6 +359,96 @@ test("MyMemory splits a long UTF-8 passage without touching saved URLs", async (
     const text = logs.map((r) => new URLSearchParams(r.body).get("q")!)
     expect(text.every((part) => Buffer.byteLength(part) <= 500)).toBe(true)
     expect(text.join("").replaceAll(" ", "")).toBe(sample.replaceAll(" ", ""))
+  } finally {
+    await h.close()
+  }
+})
+// Chrome's translator as the browser offers it: a language works only after a click in an extension page fetched it.
+async function fakeTranslator(h: Rig) {
+  const install = () => {
+    const key = (o: { sourceLanguage: string; targetLanguage: string }) =>
+      "fake/" + o.sourceLanguage + ">" + o.targetLanguage
+    Object.defineProperty(globalThis, "Translator", {
+      configurable: true,
+      value: {
+        availability: async (o: { sourceLanguage: string; targetLanguage: string }) =>
+          (await chrome.storage.session.get(key(o)))[key(o)] ? "available" : "downloadable",
+        create: async (o: { sourceLanguage: string; targetLanguage: string }) => {
+          const ready = (await chrome.storage.session.get(key(o)))[key(o)]
+          if (!ready && !(globalThis as { navigator: Navigator }).navigator.userActivation?.isActive)
+            throw new DOMException("Requires a user gesture", "NotAllowedError")
+          await chrome.storage.session.set({ [key(o)]: true })
+          return { translate: async (s: string) => "本机" + o.sourceLanguage + "：" + s }
+        },
+      },
+    })
+  }
+  await h.worker.evaluate(install)
+  await h.ctx.addInitScript(
+    `if (location.protocol === "chrome-extension:") { const __name = (f) => f; (${install})() }`,
+  )
+}
+test("a new user translates on this computer, and a missing language is one click in the popup", async () => {
+  const h = await rig("/")
+  try {
+    const net = await mock(h)
+    await fakeTranslator(h)
+    let p = await h.open()
+    await expect(p.getByRole("radio", { name: "Chrome", exact: true })).toBeChecked()
+    await expect(p.locator(".free-fields .hint")).toContainText("原文不离开这台电脑")
+    await shot(p, "local-settings")
+    await save(p)
+    expect((await h.saved()).service?.protocol).toBe("chrome")
+    await p.locator(".translate-action").click()
+    await expect(h.page.locator(out)).toHaveCount(6)
+    await expect(h.page.locator(out).first()).toContainText("本机en：")
+    await p.close()
+    h.host.pages.set(
+      "/fr",
+      html(
+        "<main><p>Nous avons quitté la gare juste avant le lever du soleil et le train a traversé la rivière.</p></main>",
+      ),
+    )
+    await h.goto("/fr")
+    const opened = h.ctx.waitForEvent("page")
+    const f = await floatControls(h.page)
+    await f.click()
+    p = await opened
+    const get = p.getByRole("button", { name: /下载语言包：法语/ })
+    await expect(get).toBeVisible()
+    await expect(h.page.locator(out)).toHaveCount(0)
+    await shot(p, "local-pack")
+    await get.click()
+    await expect(h.page.locator(out)).toHaveCount(1)
+    await expect(h.page.locator(out)).toContainText("本机fr：Nous")
+    await expect(get).toBeHidden()
+    expect(await net.log()).toHaveLength(0)
+  } finally {
+    await h.close()
+  }
+})
+test("when Google limits requests, the translator on this computer fills in and the popup says so", async () => {
+  const h = await rig("/")
+  try {
+    const net = await mock(h)
+    await fakeTranslator(h)
+    const p = await h.open()
+    await choose(p, "google")
+    await save(p)
+    await net.mode("limited")
+    await p.locator(".translate-action").click()
+    const spare = p.getByRole("button", { name: /Google 限流时备用，下载：英语/ })
+    await expect(spare).toBeVisible()
+    await expect(p.locator(".notice.error[role=status]")).toContainText("接口限流")
+    await expect(h.page.locator(out)).toHaveCount(0)
+    await h.page.waitForTimeout(9200)
+    await spare.click()
+    await expect(h.page.locator(out)).toHaveCount(6)
+    await expect(h.page.locator(out).first()).toContainText("本机en：")
+    await expect(p.locator(".status")).toContainText("Google 限流，暂用 Chrome")
+    await shot(p, "local-stand-in")
+    const urls = (await net.log()).map((r) => r.url)
+    expect(urls.every((u) => u.startsWith(freeSources.google.url))).toBe(true)
   } finally {
     await h.close()
   }

@@ -8,6 +8,7 @@ test("new install → endpoint → translate, switch display and restore", async
   try {
     const p = await h.open()
     await shot(p, "initial")
+    await p.getByRole("button", { name: "我的 API", exact: true }).click()
     await p.getByLabel("API Endpoint").fill(h.host.origin + "/v1")
     await p.getByLabel("模型", { exact: true }).fill("sample-translator")
     await p.getByRole("button", { name: "测试连接" }).click()

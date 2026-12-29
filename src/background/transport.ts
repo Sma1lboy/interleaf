@@ -3,6 +3,7 @@ import { codeOf, fail, httpFault } from "../core/errors"
 import { defaultModel, type Endpoint, type Pair, type Purpose, type Service } from "../core/model"
 import { isFree } from "../core/free"
 import { instructions } from "../core/prompt"
+import { standInKey, translateLocally, wantedKey, type Pack } from "../core/local"
 import { publicRequest, publicResults, checkIndex } from "./free"
 
 export interface Payload extends Pair {
@@ -181,7 +182,42 @@ export async function fetchJSON(
     fail("network")
   }
 }
+let asked = ""
+// Remember what is missing and open the popup, where a click can download it. Once for each language.
+function want(pack: Pack) {
+  void chrome.storage.session.set({ [wantedKey]: pack })
+  const key = pack.from + ">" + pack.to
+  if (key === asked) return
+  asked = key
+  void chrome.action.openPopup().catch(() => {})
+}
+let standInUntil = 0
+// Google's free address refuses busy users. Chrome's translator fills in for a minute, then Google is tried again.
+export const translateWithStandIn: Run = async (config, payload, signal) => {
+  if (config.protocol !== "google") return translate(config, payload, signal)
+  let refusal: unknown = new Error("rate")
+  if (Date.now() >= standInUntil)
+    try {
+      return await translate(config, payload, signal)
+    } catch (error) {
+      // A refusal can also arrive as a redirect to a page for humans, which fetch reports as a network error.
+      if (signal.aborted || !["rate", "network", "timeout", "server"].includes(codeOf(error))) throw error
+      refusal = error
+    }
+  let lines: string[]
+  try {
+    lines = await translateLocally(payload, signal, want)
+  } catch {
+    throw refusal
+  }
+  if (Date.now() >= standInUntil) {
+    standInUntil = Date.now() + 60000
+    void chrome.storage.session.set({ [standInKey]: standInUntil })
+  }
+  return lines
+}
 export const translate: Run = async (config, payload, signal) => {
+  if (config.protocol === "chrome") return translateLocally(payload, signal, want)
   if (config.protocol === "deeplx" && payload.texts.length !== 1) fail("params")
   const { url, body, headers, format } = requestFor(config, payload)
   if (format === "index") await checkIndex(url, signal)

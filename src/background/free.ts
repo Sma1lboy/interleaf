@@ -3,6 +3,7 @@ import { fail } from "../core/errors"
 import type { Payload } from "./transport"
 
 export function publicRequest(id: FreeSource, { from, to, texts }: Payload) {
+  if (id === "chrome") return fail("params")
   const source = freeSources[id]
   const url = new URL(source.url)
   const headers: Record<string, string> = {

@@ -22,7 +22,8 @@ const custom = { ...localService, key: token, url: "https://client.example/v1" }
 const signal = new AbortController().signal
 
 test("free requests pin the destination and never reuse an API credential, model or URL", () => {
-  for (const id of Object.keys(freeSources) as FreeSource[]) {
+  assert.throws(() => requestFor(freeService("chrome"), p), /params/) // It never makes a request.
+  for (const id of (Object.keys(freeSources) as FreeSource[]).filter((id) => id !== "chrome")) {
     const mixed = { ...custom, protocol: id }
     assert.deepEqual(normalize(mixed), freeService(id))
     assert.equal(resolveAPI(mixed).url, freeSources[id].url)

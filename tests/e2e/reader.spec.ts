@@ -224,6 +224,7 @@ test("a new install speaks the browser's language until the user picks one", asy
     let p = await h.open()
     await expect(p.locator("html")).toHaveAttribute("lang", "en")
     await p.getByRole("button", { name: "Free", exact: true }).click()
+    await p.getByRole("radio", { name: "Google", exact: true }).check()
     await p.getByRole("button", { name: "Save", exact: true }).click()
     await expect(p.locator(".translate-action")).toContainText("Translate page")
     // Saving keeps following. It does not freeze today's language.
